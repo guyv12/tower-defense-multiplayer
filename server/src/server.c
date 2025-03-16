@@ -1,11 +1,18 @@
 #include "server.h"
+
 #include <stdio.h>
+#include <stdlib.h>
+#include <assert.h>
 
 void on()
 {
+	// server socket construction
     int server_socket_fd = create_tcp_ipv4_socket();
+	assert(server_socket_fd != -1);
 	struct sockaddr_in *server_addr = create_tcp_ipv4_address(IP_ANY, PORT_NUMBER);
+	assert(server_addr);
 
+	// bind the server to the created socket, and listen up to connection requests
 	if (bind(server_socket_fd, (struct sockaddr *)server_addr, sizeof(*server_addr)) == 0)
 		printf("connection established\n");
 

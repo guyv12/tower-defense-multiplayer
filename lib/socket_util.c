@@ -14,6 +14,9 @@ struct sockaddr_in *create_tcp_ipv4_address(const char const *ip, const unsigned
 {
     // construct the address
     struct sockaddr_in *addr = malloc(sizeof(struct sockaddr_in));
+    if (!addr)
+        return NULL;
+
     addr->sin_family = AF_INET;
     addr->sin_port = htons(port_number);
 
