@@ -1,2 +1,4 @@
-./*/.vscode
-./*/target
+client/.vscode/
+client/target/
+server/.vscode/
+server/target/

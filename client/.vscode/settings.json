@@ -1,7 +1,0 @@
-{
-    "files.associations": {
-        "*.s": "asm-intel-x86-generic",
-        "socket.h": "c",
-        "stdio.h": "c"
-    }
-}
