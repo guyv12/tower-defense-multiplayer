@@ -1,6 +1,7 @@
 #include "client.h"
 #include <stdio.h>
 #include <assert.h>
+#include <string.h>
 #include <sys/socket.h>
 #include <arpa/inet.h>
 
@@ -19,6 +20,15 @@ void make_connection_ip4()
 
     if(connect(socket_fd, (struct sockaddr *)&addr, sizeof(addr)) == 0 )
         printf("connected\n");
+
+    char *message = "GET \\ HTTP/1.1\r\nHost:google.com\r\n\r\n";
+
+    send(socket_fd, message, strlen(message), 0);
+
+    char buffer[1024];
+    recv(socket_fd, buffer, 1024, 0);
+
+    printf("response: %s", buffer);
 }
 
 
