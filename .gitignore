@@ -2,3 +2,5 @@ client/.vscode/
 client/target/
 server/.vscode/
 server/target/
+lib/.vscode/
+lib/target/

@@ -1,8 +1,7 @@
+#include "../lib/socket_util.h"
 #include "client.h"
 #include <stdio.h>
 #include <assert.h>
-#include <sys/socket.h>
-#include <arpa/inet.h>
 
 int main(int argc , char *argv[])
 {
