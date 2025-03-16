@@ -1,8 +1,9 @@
-#include "client.h"
 #include <stdio.h>
+#include "server.h"
 
 
-int main(int argc , char *argv[])
+int main(int argc, char *argv[])
 {
-	make_connection_ip4();
+	printf("Hello World\n");
+	return 0;
 }
