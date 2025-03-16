@@ -1,15 +1,27 @@
 #include "socket_util.h"
 #include <stdio.h>
+#include <string.h>
 #include <stdlib.h>
 
 
-struct sockaddr_in *create_tcp_ipv4_socket(const char *ip, const unsigned int port_number)
+int create_tcp_ipv4_socket()
+{
+    return socket(AF_INET, SOCK_STREAM, 0);
+}
+
+
+struct sockaddr_in *create_tcp_ipv4_address(const char const *ip, const unsigned int port_number)
 {
     // construct the address
     struct sockaddr_in *addr = malloc(sizeof(struct sockaddr_in));
     addr->sin_family = AF_INET;
     addr->sin_port = htons(port_number);
-    inet_pton(AF_INET, ip, &addr->sin_addr.s_addr);
+
+    if(!ip || strlen(ip) == 0)
+        addr->sin_addr.s_addr = INADDR_ANY;
+
+    else
+        inet_pton(AF_INET, ip, &addr->sin_addr.s_addr);
 
     return addr;
 }

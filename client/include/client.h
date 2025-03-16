@@ -3,4 +3,8 @@
 
 #include "../lib/socket_util.h"
 
+
+void client_connect(const char const *ip, const unsigned int port_number);
+
+
 #endif
