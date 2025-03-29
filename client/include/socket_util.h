@@ -10,7 +10,7 @@
 int create_tcp_ipv4_socket();
 
 /* returns configured socket address on success, returns NULL on failure */
-struct sockaddr_in *create_tcp_ipv4_address(const char const *ip, const unsigned int port_number);
+struct sockaddr_in *create_tcp_ipv4_address(const char *const ip, const unsigned int port_number);
 
 
 #endif

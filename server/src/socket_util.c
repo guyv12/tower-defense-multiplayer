@@ -10,21 +10,23 @@ int create_tcp_ipv4_socket()
 }
 
 
-struct sockaddr_in *create_tcp_ipv4_address(const char const *ip, const unsigned int port_number)
+int create_tcp_ipv4_address(struct sockaddr_in *config_address, const char *const ip, const unsigned int port_number)
 {
-    // construct the address
-    struct sockaddr_in *addr = malloc(sizeof(struct sockaddr_in));
-    if (!addr)
-        return NULL;
+    if(!config_address)
+        goto ErrorHandler;
 
-    addr->sin_family = AF_INET;
-    addr->sin_port = htons(port_number);
+    // construct the address
+    config_address->sin_family = AF_INET;
+    config_address->sin_port = htons(port_number);
 
     if(!ip || strlen(ip) == 0)
-        addr->sin_addr.s_addr = INADDR_ANY;
+    config_address->sin_addr.s_addr = htonl(INADDR_ANY);
 
     else
-        inet_pton(AF_INET, ip, &addr->sin_addr.s_addr);
+        inet_pton(AF_INET, ip, &config_address->sin_addr.s_addr);
 
-    return addr;
+    return 0;
+
+ErrorHandler:
+    return -1;
 }

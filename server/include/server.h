@@ -4,13 +4,77 @@
 #include "socket_util.h"
 
 #include <stdlib.h>
+#include <stdbool.h>
 
 #define PORT_NUMBER 2000
 #define IP_ANY NULL
 
 
+//--------------------------------- Server Struct --------------------------------
+
+typedef struct I4SocketServer I4SocketServer;
+
+struct I4SocketServer
+{
+    int socket_fd;
+    struct sockaddr_in address;
+};
+
+
+// typedef struct I6SocketServer I6SocketServer;
+
+// struct I6SocketServer
+// {
+//     int server_socket_fd;
+//     struct sockaddr_in6 *address;
+// };
+
+
+//----------------------------- Client Struct --------------------------------
+
+typedef struct InI4SocketConnection InI4SocketConnection;
+
+struct InI4SocketConnection
+{
+    int socket_fd;
+    struct sockaddr_in address;
+
+    int error;
+    bool accepted_successful;
+};
+
+
+// typedef struct InI6SocketConnection InI6SocketConnection;
+
+// struct InI4SocketConInI6SocketConnectionnection
+// {
+//     int socket_fd;
+//     struct sockaddr_in6 address;
+
+//     int error;
+//     bool accepted_successful;
+// };
+
+
 //----------------------------- Functions ----------------------------
 
-void on();
+
+//---------------------------------- Server Connection ---------------------------------
+
+/* constructs the socket file descriptor and IPv4 address */
+void init_I4Server(I4SocketServer *server);
+
+void start_accepting_connections(I4SocketServer *const server);
+
+void free_server_resource(I4SocketServer *server);
+
+
+//---------------------------------- Client Connection ---------------------------------
+
+InI4SocketConnection *accept_incoming_connection(const int server_socket_fd);
+
+void connect_and_execute(const int server_socket_fd);
+
+int recv_print(const int socket_fd);
 
 #endif

@@ -2,6 +2,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <stdbool.h>
 #include <assert.h>
 #include <string.h>
 
@@ -18,6 +19,16 @@ void client_connect(const char const *ip, const unsigned int port_number)
 	if (connect(socket_fd, (struct sockaddr *)addr, sizeof(*addr)) == 0)
 		printf("connection established\n");
 
-    char *message = "I am not but a client sending a humble message\n";
-    send(socket_fd, message, strlen(message), 0);
+    char *line = NULL;
+    size_t line_size = 0;
+    printf("Input data or smth\n");
+
+    while(true)
+    {
+        ssize_t char_count = getline(&line, &line_size, stdin);
+        ssize_t amount_sent = send(socket_fd, line, char_count, 0);
+
+        if(!strncmp(line, "exit", 4))
+            break;
+    }
 }

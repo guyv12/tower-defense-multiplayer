@@ -9,8 +9,8 @@
 /* returns socket file descriptor on success, returns -1 on failure */
 int create_tcp_ipv4_socket();
 
-/* returns configured socket address on success, returns NULL on failure */
-struct sockaddr_in *create_tcp_ipv4_address(const char const *ip, const unsigned int port_number);
+/* constructs the socket address returns 0 on success, returns -1 on failure */
+int create_tcp_ipv4_address(struct sockaddr_in *config_address, const char *const ip, const unsigned int port_number);
 
 
 #endif

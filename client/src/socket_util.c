@@ -10,7 +10,7 @@ int create_tcp_ipv4_socket()
 }
 
 
-struct sockaddr_in *create_tcp_ipv4_address(const char const *ip, const unsigned int port_number)
+struct sockaddr_in *create_tcp_ipv4_address(const char *const ip, const unsigned int port_number)
 {
     // construct the address
     struct sockaddr_in *addr = malloc(sizeof(struct sockaddr_in));
