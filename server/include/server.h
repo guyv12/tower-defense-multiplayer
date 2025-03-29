@@ -64,19 +64,26 @@ struct InI4SocketConnection
 /* constructs the socket file descriptor and IPv4 address */
 void init_I4Server(I4SocketServer *server);
 
+/* bind the server to the created socket, and listen up to connection requests */
 void start_accepting_connections(I4SocketServer *const server);
 
+/* perform cleanup: close the server socket */
 void free_server_resource(I4SocketServer *server);
 
 
 //---------------------------------- Client Connection ---------------------------------
 
+/* connect a new heap allocated connection user is responsible for freeing allocated struct */
 InI4SocketConnection *accept_incoming_connection_h(const int server_socket_fd);
 
+/* connect existing socket connection struct */
 void accept_incoming_connection_s(InI4SocketConnection *client_connection, int server_socket_fd);
 
+/* to be divided into 2 functions one that starts the connection and other that works on existing one */
 void connect_and_execute(const int server_socket_fd);
 
 int recv_print(const int socket_fd);
+
+void free_client_resource(InI4SocketConnection *client_connection);
 
 #endif

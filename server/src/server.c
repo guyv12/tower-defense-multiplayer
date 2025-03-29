@@ -22,7 +22,6 @@ void init_I4Server(I4SocketServer *server)
 
 void start_accepting_connections(I4SocketServer *const server)
 {
-	// bind the server to the created socket, and listen up to connection requests
 	int bind_result = bind(server->socket_fd, (struct sockaddr *)&server->address, sizeof(server->address));
 	assert(bind_result != -1);
 
@@ -39,10 +38,10 @@ void free_server_resource(I4SocketServer *server)
 
 //---------------------------------- Client Connection ---------------------------------
 
-/* global mutex to guard the socket connection critical section */
+/* global mutex to guard the socket accept connection critical section */
 pthread_mutex_t accept_connection_mutex = PTHREAD_MUTEX_INITIALIZER;
 
-/* prepare new heap allocated connection user is responsible for freeing allocated struct */
+
 InI4SocketConnection *accept_incoming_connection_h(const int server_socket_fd)
 {
 	// Critical Section
@@ -69,7 +68,6 @@ InI4SocketConnection *accept_incoming_connection_h(const int server_socket_fd)
 }
 
 
-/* modify stack allocated socket connection */
 void accept_incoming_connection_s(InI4SocketConnection *client_connection, int server_socket_fd)
 {
 	// Critical Section
@@ -122,14 +120,23 @@ int recv_print(const int socket_fd)
 }
 
 
+void free_client_resource(InI4SocketConnection *client_connection)
+{
+	close(client_connection->socket_fd);
+}
+
+
 //---------------------------------------- TEST ----------------------------------------
 
 void *thread_function(void *arg) 
 {
     pthread_mutex_lock(&accept_connection_mutex);  // Lock the critical section
+
     printf("Thread %ld: Inside critical section\n", pthread_self());
     sleep(1);  // Simulate work
     printf("Thread %ld: Leaving critical section\n", pthread_self());
+
     pthread_mutex_unlock(&accept_connection_mutex);  // Unlock the critical section
+
     return NULL;
 }

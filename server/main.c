@@ -2,7 +2,6 @@
 #include "server.h"
 
 /* MOVE TO SERVER.C LATER */
-#include <unistd.h>
 #include <pthread.h>
 /* MOVE TO SERVER.C LATER */
 
@@ -19,12 +18,12 @@ int main(int argc, char *argv[])
 	InI4SocketConnection player1;
 	accept_incoming_connection_s(&player1, server.socket_fd);
     recv_print(player1.socket_fd);
-	close(player1.socket_fd);
+	free_client_resource(&player1);
 
 	// heap example
 	InI4SocketConnection *player2 = accept_incoming_connection_h(server.socket_fd);
 	recv_print(player2->socket_fd);
-	close(player2->socket_fd);
+	free_client_resource(player2);
 	free(player2);
 
 	free_server_resource(&server);
