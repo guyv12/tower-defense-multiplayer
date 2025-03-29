@@ -71,7 +71,9 @@ void free_server_resource(I4SocketServer *server);
 
 //---------------------------------- Client Connection ---------------------------------
 
-InI4SocketConnection *accept_incoming_connection(const int server_socket_fd);
+InI4SocketConnection *accept_incoming_connection_h(const int server_socket_fd);
+
+void accept_incoming_connection_s(InI4SocketConnection *client_connection, int server_socket_fd);
 
 void connect_and_execute(const int server_socket_fd);
 

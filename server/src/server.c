@@ -42,9 +42,11 @@ void free_server_resource(I4SocketServer *server)
 /* global mutex to guard the socket connection critical section */
 pthread_mutex_t accept_connection_mutex = PTHREAD_MUTEX_INITIALIZER;
 
-InI4SocketConnection *accept_incoming_connection(const int server_socket_fd)
+/* prepare new heap allocated connection user is responsible for freeing allocated struct */
+InI4SocketConnection *accept_incoming_connection_h(const int server_socket_fd)
 {
 	// Critical Section
+	pthread_mutex_lock(&accept_connection_mutex);
 
 	struct sockaddr_in client_addr;
 
@@ -59,15 +61,39 @@ InI4SocketConnection *accept_incoming_connection(const int server_socket_fd)
 	client_connection->accepted_successful = client_socket_fd > 0;
 
     if (!client_connection->accepted_successful)
-	client_connection->error = client_socket_fd;
+		client_connection->error = client_socket_fd;
+
+	pthread_mutex_unlock(&accept_connection_mutex);
 
 	return client_connection;
 }
 
 
+/* modify stack allocated socket connection */
+void accept_incoming_connection_s(InI4SocketConnection *client_connection, int server_socket_fd)
+{
+	// Critical Section
+	pthread_mutex_lock(&accept_connection_mutex);
+
+	struct sockaddr_in client_addr;
+
+	int client_addr_size = sizeof(struct sockaddr_in);
+	int client_socket_fd = accept(server_socket_fd, (struct sockaddr *)&client_addr, (socklen_t *)&client_addr_size);
+
+	client_connection->socket_fd = client_socket_fd;
+    client_connection->address = client_addr;
+	client_connection->accepted_successful = client_socket_fd > 0;
+
+    if (!client_connection->accepted_successful)
+		client_connection->error = client_socket_fd;
+
+	pthread_mutex_unlock(&accept_connection_mutex);
+}
+
+
 void connect_and_execute(const int server_socket_fd)
 {
-	InI4SocketConnection *client_connection = accept_incoming_connection(server_socket_fd);
+	InI4SocketConnection *client_connection = accept_incoming_connection_h(server_socket_fd);
 	recv_print(client_connection->socket_fd);
 }
 
