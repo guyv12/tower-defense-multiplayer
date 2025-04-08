@@ -8,28 +8,7 @@
 
 #define PORT_NUMBER 2000
 #define IP_ANY NULL
-
-
-//--------------------------------- Server Struct --------------------------------
-
-typedef struct I4SocketServer I4SocketServer;
-
-struct I4SocketServer
-{
-    int socket_fd;
-    struct sockaddr_in address;
-
-    /* array / vector of client's sockets for eventual broadcasts? */
-};
-
-
-// typedef struct I6SocketServer I6SocketServer;
-
-// struct I6SocketServer
-// {
-//     int server_socket_fd;
-//     struct sockaddr_in6 *address;
-// };
+#define MAX_CLIENTS 10
 
 
 //----------------------------- Client Struct --------------------------------
@@ -62,37 +41,71 @@ struct InI4SocketConnection
 // };
 
 
+//--------------------------------- Server Struct --------------------------------
+
+typedef struct I4SocketServer I4SocketServer;
+
+struct I4SocketServer
+{
+    int socket_fd;
+    struct sockaddr_in address;
+
+    // perhaps change it to a hashmap some time in the future?
+    InI4SocketConnection *client_connections[MAX_CLIENTS];
+};
+
+
+// typedef struct I6SocketServer I6SocketServer;
+
+// struct I6SocketServer
+// {
+//     int server_socket_fd;
+//     struct sockaddr_in6 *address;
+// };
+
+
 //----------------------------- Functions ----------------------------
 
 
 //---------------------------------- Server Connection ---------------------------------
 
 /* Constructs the socket file descriptor and IPv4 address. */
-void init_I4Server(I4SocketServer *server);
+void init_I4Server(I4SocketServer *const server);
 
 /* Perform cleanup: close the server socket. */
-void free_server_resource(I4SocketServer *server);
+void free_server_resource(I4SocketServer *const server);
+
+/* Find a free space in server's client_connections array, and assign the client connection to it.
+   Returns 0 on success, returns -1 on failure. */
+int add_new_client_connection(InI4SocketConnection *client_connections[], InI4SocketConnection *const client_connection);
+
+/* Find a corresponding entry in server's client_connections array, and assign NULL to it.
+   Returns 0 on success, returns -1 on failure. */
+int remove_client_connection(InI4SocketConnection *client_connections[], InI4SocketConnection *const client_connection);
 
 /* Bind the server to the created socket, and listen up to connection requests. */
 void start_accepting_connections(I4SocketServer *const server);
+
+/* Send a broadcast message to all the client's sockets. */
+void broadcast(const I4SocketServer *const server, char message[]);
 
 
 //---------------------------------- Client Connection ---------------------------------
 
 /* Connect a new, dynamic, heap allocated client. User is responsible for freeing allocated struct. */
-InI4SocketConnection *accept_incoming_connection_d(const int server_socket_fd);
+InI4SocketConnection *accept_incoming_connection_d(I4SocketServer *const server);
 
 /* Connect static, existing client struct. */
-void accept_incoming_connection_s(const int server_socket_fd, InI4SocketConnection *client_connection);
+void accept_incoming_connection_s(I4SocketServer *const server, InI4SocketConnection *const client_connection);
 
 /* Perform cleanup: close the client's socket and if the client's connection struct was heap allocated, free it. */
-void free_client_resource(InI4SocketConnection *client_connection);
+void free_client_resource(InI4SocketConnection *const client_connection);
 
 /* Create new heap allocated client connection, and delegate a thread to handle it's work. */
-int connect_and_execute_d(const int server_socket_fd);
+int connect_and_execute_d(I4SocketServer *const server);
 
 /* Modify existing client connection, and delegate a thread to handle it's work. */
-int connect_and_execute_s(const int server_socket_fd, InI4SocketConnection *client_connection);
+int connect_and_execute_s(I4SocketServer *const server, InI4SocketConnection *const client_connection);
 
 void *client_work(void *arg);
 

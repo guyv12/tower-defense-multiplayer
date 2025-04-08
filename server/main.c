@@ -11,7 +11,7 @@ int main(int argc, char *argv[])
 	start_accepting_connections(&server);
 
 	while(true)
-		connect_and_execute_d(server.socket_fd);
+		connect_and_execute_d(&server);
 
 	free_server_resource(&server);
 
