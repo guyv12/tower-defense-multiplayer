@@ -20,7 +20,7 @@ int create_tcp_ipv4_address(struct sockaddr_in *config_address, const char *cons
     config_address->sin_port = htons(port_number);
 
     if(!ip || strlen(ip) == 0)
-    config_address->sin_addr.s_addr = htonl(INADDR_ANY);
+        config_address->sin_addr.s_addr = htonl(INADDR_ANY);
 
     else
         inet_pton(AF_INET, ip, &config_address->sin_addr.s_addr);

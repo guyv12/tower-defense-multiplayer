@@ -20,6 +20,12 @@ void init_I4Server(I4SocketServer *server)
 }
 
 
+void free_server_resource(I4SocketServer *server)
+{
+	shutdown(server->socket_fd, SHUT_RDWR);
+}
+
+
 void start_accepting_connections(I4SocketServer *const server)
 {
 	int bind_result = bind(server->socket_fd, (struct sockaddr *)&server->address, sizeof(server->address));
@@ -30,19 +36,13 @@ void start_accepting_connections(I4SocketServer *const server)
 }
 
 
-void free_server_resource(I4SocketServer *server)
-{
-	shutdown(server->socket_fd, SHUT_RDWR);
-}
-
-
 //---------------------------------- Client Connection ---------------------------------
 
 /* global mutex to guard the socket accept connection critical section */
-pthread_mutex_t accept_connection_mutex = PTHREAD_MUTEX_INITIALIZER;
+static pthread_mutex_t accept_connection_mutex = PTHREAD_MUTEX_INITIALIZER;
 
 
-InI4SocketConnection *accept_incoming_connection_h(const int server_socket_fd)
+InI4SocketConnection *accept_incoming_connection_d(const int server_socket_fd)
 {
 	// Critical Section
 	pthread_mutex_lock(&accept_connection_mutex);
@@ -62,13 +62,16 @@ InI4SocketConnection *accept_incoming_connection_h(const int server_socket_fd)
     if (!client_connection->accepted_successful)
 		client_connection->error = client_socket_fd;
 
+	// signal to the program to attempt at freeing the pointer
+	client_connection->heap_alloc = true;
+
 	pthread_mutex_unlock(&accept_connection_mutex);
 
 	return client_connection;
 }
 
 
-void accept_incoming_connection_s(InI4SocketConnection *client_connection, int server_socket_fd)
+void accept_incoming_connection_s(const int server_socket_fd, InI4SocketConnection *client_connection)
 {
 	// Critical Section
 	pthread_mutex_lock(&accept_connection_mutex);
@@ -89,19 +92,83 @@ void accept_incoming_connection_s(InI4SocketConnection *client_connection, int s
 }
 
 
-void connect_and_execute(const int server_socket_fd)
+void free_client_resource(InI4SocketConnection *client_connection)
 {
-	InI4SocketConnection *client_connection = accept_incoming_connection_h(server_socket_fd);
-	recv_print(client_connection->socket_fd);
+	// check if the pointer exists
+	if (!client_connection)
+		return;
+
+	close(client_connection->socket_fd);
+
+	if (client_connection->heap_alloc)
+		free(client_connection);
 }
 
 
-int recv_print(const int socket_fd)
+int connect_and_execute_d(const int server_socket_fd)
+{
+	InI4SocketConnection *client_connection = accept_incoming_connection_d(server_socket_fd);
+	if (!client_connection->accepted_successful)
+		goto ErrorHandler;
+
+	pthread_t client_thread;
+
+	int create_thread_result = pthread_create(&client_thread, NULL, client_work, (void *)client_connection);
+	if (create_thread_result != 0)
+		goto ErrorHandler;
+
+	pthread_detach(client_thread);
+	
+	return 0;
+
+ErrorHandler:
+
+	free_client_resource(client_connection);
+	return -1;
+}
+
+
+int connect_and_execute_s(const int server_socket_fd, InI4SocketConnection *client_connection)
+{
+	accept_incoming_connection_s(server_socket_fd, client_connection);
+	if (!client_connection->accepted_successful)
+		goto ErrorHandler;
+
+	pthread_t client_thread;
+
+	int create_thread_result = pthread_create(&client_thread, NULL, client_work, (void *)client_connection);
+	if (create_thread_result != 0)
+		goto ErrorHandler;
+
+	return 0;
+
+ErrorHandler:
+
+	free_client_resource(client_connection);
+	return -1;
+}
+
+
+void *client_work(void *arg) 
+{
+	// cast to InI4SocketConnection
+	InI4SocketConnection *client_connection = (InI4SocketConnection *)arg;
+	printf(">> client thread started for fd: %d\n", client_connection->socket_fd);
+
+	recv_print(client_connection->socket_fd);
+
+	free_client_resource(arg);
+
+	return NULL;
+}
+
+
+int recv_print(const int client_socket_fd)
 {
 	char buffer[1024] = {};
 	while(true)
 	{
-		ssize_t amount_recieved = recv(socket_fd, buffer, 1024, 0);
+		ssize_t amount_recieved = recv(client_socket_fd, buffer, 1024, 0);
 
 		if (amount_recieved == 0)
 			return 0;
@@ -117,12 +184,6 @@ int recv_print(const int socket_fd)
 	// Error Handling
 
 	return 1;
-}
-
-
-void free_client_resource(InI4SocketConnection *client_connection)
-{
-	close(client_connection->socket_fd);
 }
 
 

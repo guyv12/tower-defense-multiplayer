@@ -18,6 +18,8 @@ struct I4SocketServer
 {
     int socket_fd;
     struct sockaddr_in address;
+
+    /* array / vector of client's sockets for eventual broadcasts? */
 };
 
 
@@ -32,6 +34,7 @@ struct I4SocketServer
 
 //----------------------------- Client Struct --------------------------------
 
+/* Structure to hold the info about the client's connection. When created on the stack manually set the heap_alloc arg to false. */
 typedef struct InI4SocketConnection InI4SocketConnection;
 
 struct InI4SocketConnection
@@ -41,6 +44,9 @@ struct InI4SocketConnection
 
     int error;
     bool accepted_successful;
+
+    // to know whether to free the resource or not
+    bool heap_alloc;
 };
 
 
@@ -61,29 +67,35 @@ struct InI4SocketConnection
 
 //---------------------------------- Server Connection ---------------------------------
 
-/* constructs the socket file descriptor and IPv4 address */
+/* Constructs the socket file descriptor and IPv4 address. */
 void init_I4Server(I4SocketServer *server);
 
-/* bind the server to the created socket, and listen up to connection requests */
-void start_accepting_connections(I4SocketServer *const server);
-
-/* perform cleanup: close the server socket */
+/* Perform cleanup: close the server socket. */
 void free_server_resource(I4SocketServer *server);
+
+/* Bind the server to the created socket, and listen up to connection requests. */
+void start_accepting_connections(I4SocketServer *const server);
 
 
 //---------------------------------- Client Connection ---------------------------------
 
-/* connect a new heap allocated connection user is responsible for freeing allocated struct */
-InI4SocketConnection *accept_incoming_connection_h(const int server_socket_fd);
+/* Connect a new, dynamic, heap allocated client. User is responsible for freeing allocated struct. */
+InI4SocketConnection *accept_incoming_connection_d(const int server_socket_fd);
 
-/* connect existing socket connection struct */
-void accept_incoming_connection_s(InI4SocketConnection *client_connection, int server_socket_fd);
+/* Connect static, existing client struct. */
+void accept_incoming_connection_s(const int server_socket_fd, InI4SocketConnection *client_connection);
 
-/* to be divided into 2 functions one that starts the connection and other that works on existing one */
-void connect_and_execute(const int server_socket_fd);
-
-int recv_print(const int socket_fd);
-
+/* Perform cleanup: close the client's socket and if the client's connection struct was heap allocated, free it. */
 void free_client_resource(InI4SocketConnection *client_connection);
+
+/* Create new heap allocated client connection, and delegate a thread to handle it's work. */
+int connect_and_execute_d(const int server_socket_fd);
+
+/* Modify existing client connection, and delegate a thread to handle it's work. */
+int connect_and_execute_s(const int server_socket_fd, InI4SocketConnection *client_connection);
+
+void *client_work(void *arg);
+
+int recv_print(const int client_socket_fd);
 
 #endif
