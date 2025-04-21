@@ -17,12 +17,39 @@ void init_I4Server(IP4SocketServer *server)
 
     int result = create_tcp_ipv4_address(&server->address, IP_ANY, PORT_NUMBER);
 	assert(result != -1);
+
+	for (int i = 0; i < MAX_CLIENTS; i++)
+		server->client_connections[i] = NULL;
 }
 
 
-void free_server_resource(IP4SocketServer *server)
+void free_server_resource(const IP4SocketServer *const server)
 {
 	shutdown(server->socket_fd, SHUT_RDWR);
+}
+
+/* global mutex to guard the modification of client's connections array in the server struct */
+static pthread_mutex_t client_connections_mutex = PTHREAD_MUTEX_INITIALIZER;
+
+
+int add_new_connection(IP4SocketServer *const server, IP4ClientConnection *const client_connection)
+{
+	pthread_mutex_lock(&client_connections_mutex);
+
+	for (int i = 0; i < MAX_CLIENTS; i++)
+	{
+		if (!server->client_connections[i])
+			{
+				server->client_connections[i] = client_connection;
+				pthread_mutex_unlock(&client_connections_mutex);
+				return 0;
+			}
+	}
+
+ErrorHandler:
+
+	pthread_mutex_unlock(&client_connections_mutex);
+	return -1;
 }
 
 
@@ -33,6 +60,18 @@ void start_accepting_connections(IP4SocketServer *const server)
 
 	int listen_result = listen(server->socket_fd, 10);
 	assert(listen_result != -1);
+}
+
+
+void tcp_broadcast()
+{
+
+}
+
+
+void udp_broadcast()
+{
+
 }
 
 
@@ -113,7 +152,7 @@ int connect_and_execute_d(const int server_socket_fd)
 
 	pthread_t client_thread;
 
-	int create_thread_result = pthread_create(&client_thread, NULL, client_work, (void *)client_connection);
+	int create_thread_result = pthread_create(&client_thread, NULL, client_handler, (void *)client_connection);
 	if (create_thread_result != 0)
 		goto ErrorHandler;
 
@@ -136,7 +175,7 @@ int connect_and_execute_s(const int server_socket_fd, IP4ClientConnection *clien
 
 	pthread_t client_thread;
 
-	int create_thread_result = pthread_create(&client_thread, NULL, client_work, (void *)client_connection);
+	int create_thread_result = pthread_create(&client_thread, NULL, client_handler, (void *)client_connection);
 	if (create_thread_result != 0)
 		goto ErrorHandler;
 
@@ -149,7 +188,7 @@ ErrorHandler:
 }
 
 
-void *client_work(void *arg) 
+void *client_handler(void *arg) 
 {
 	// cast to IP4ClientConnection
 	IP4ClientConnection *client_connection = (IP4ClientConnection*)arg;
@@ -184,20 +223,4 @@ int recv_print(const int client_socket_fd)
 	// Error Handling
 
 	return 1;
-}
-
-
-//---------------------------------------- TEST ----------------------------------------
-
-void *thread_function(void *arg) 
-{
-    pthread_mutex_lock(&accept_connection_mutex);  // Lock the critical section
-
-    printf("Thread %ld: Inside critical section\n", pthread_self());
-    sleep(1);  // Simulate work
-    printf("Thread %ld: Leaving critical section\n", pthread_self());
-
-    pthread_mutex_unlock(&accept_connection_mutex);  // Unlock the critical section
-
-    return NULL;
 }

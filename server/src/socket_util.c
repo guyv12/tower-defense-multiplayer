@@ -6,7 +6,7 @@
 
 int create_tcp_ipv4_socket()
 {
-    return socket(AF_INET, SOCK_STREAM, 0);
+    return socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
 }
 
 
@@ -29,4 +29,16 @@ int create_tcp_ipv4_address(struct sockaddr_in *config_address, const char *cons
 
 ErrorHandler:
     return -1;
+}
+
+
+int create_udp_ipv4_socket()
+{
+    return socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+}
+
+
+int create_udp_ipv4_address(struct sockaddr_in *config_address, const char *const ip, const unsigned int port_number)
+{
+
 }

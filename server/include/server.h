@@ -8,28 +8,7 @@
 
 #define PORT_NUMBER 2000
 #define IP_ANY NULL
-
-
-//--------------------------------- Server Struct --------------------------------
-
-typedef struct IP4SocketServer IP4SocketServer;
-
-struct IP4SocketServer
-{
-    int socket_fd;
-    struct sockaddr_in address;
-
-    /* array / vector of client's sockets for eventual broadcasts? */
-};
-
-
-// typedef struct I6SocketServer I6SocketServer;
-
-// struct I6SocketServer
-// {
-//     int server_socket_fd;
-//     struct sockaddr_in6 *address;
-// };
+#define MAX_CLIENTS 10
 
 
 //----------------------------- Client Struct --------------------------------
@@ -62,6 +41,28 @@ struct IP4ClientConnection
 // };
 
 
+//--------------------------------- Server Struct --------------------------------
+
+typedef struct IP4SocketServer IP4SocketServer;
+
+struct IP4SocketServer
+{
+    int socket_fd;
+    struct sockaddr_in address;
+
+    IP4ClientConnection *client_connections[MAX_CLIENTS];
+};
+
+
+// typedef struct I6SocketServer I6SocketServer;
+
+// struct I6SocketServer
+// {
+//     int server_socket_fd;
+//     struct sockaddr_in6 *address;
+// };
+
+
 //----------------------------- Functions ----------------------------
 
 
@@ -71,10 +72,17 @@ struct IP4ClientConnection
 void init_I4Server(IP4SocketServer *server);
 
 /* Perform cleanup: close the server socket. */
-void free_server_resource(IP4SocketServer *server);
+void free_server_resource(const IP4SocketServer *const server);
+
+/* Add new client connection to the server's array. Returns 0 on success, returns -1 on failure */
+int add_new_connection(IP4SocketServer *const server, IP4ClientConnection *const client_connection);
 
 /* Bind the server to the created socket, and listen up to connection requests. */
 void start_accepting_connections(IP4SocketServer *const server);
+
+void tcp_broadcast();
+
+void udp_broadcast();
 
 
 //---------------------------------- Client Connection ---------------------------------
@@ -94,7 +102,7 @@ int connect_and_execute_d(const int server_socket_fd);
 /* Modify existing client connection, and delegate a thread to handle it's work. */
 int connect_and_execute_s(const int server_socket_fd, IP4ClientConnection *client_connection);
 
-void *client_work(void *arg);
+void *client_handler(void *arg);
 
 int recv_print(const int client_socket_fd);
 
