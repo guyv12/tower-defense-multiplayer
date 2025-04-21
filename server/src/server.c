@@ -10,7 +10,7 @@
 
 //---------------------------------- Server Connection ---------------------------------
 
-void init_I4Server(I4SocketServer *server)
+void init_I4Server(IP4SocketServer *server)
 {
 	server->socket_fd = create_tcp_ipv4_socket();
 	assert(server->socket_fd != -1);
@@ -20,13 +20,13 @@ void init_I4Server(I4SocketServer *server)
 }
 
 
-void free_server_resource(I4SocketServer *server)
+void free_server_resource(IP4SocketServer *server)
 {
 	shutdown(server->socket_fd, SHUT_RDWR);
 }
 
 
-void start_accepting_connections(I4SocketServer *const server)
+void start_accepting_connections(IP4SocketServer *const server)
 {
 	int bind_result = bind(server->socket_fd, (struct sockaddr *)&server->address, sizeof(server->address));
 	assert(bind_result != -1);
@@ -42,7 +42,7 @@ void start_accepting_connections(I4SocketServer *const server)
 static pthread_mutex_t accept_connection_mutex = PTHREAD_MUTEX_INITIALIZER;
 
 
-InI4SocketConnection *accept_incoming_connection_d(const int server_socket_fd)
+IP4ClientConnection *accept_incoming_connection_d(const int server_socket_fd)
 {
 	// Critical Section
 	pthread_mutex_lock(&accept_connection_mutex);
@@ -52,7 +52,7 @@ InI4SocketConnection *accept_incoming_connection_d(const int server_socket_fd)
 	int client_addr_size = sizeof(struct sockaddr_in);
 	int client_socket_fd = accept(server_socket_fd, (struct sockaddr *)&client_addr, (socklen_t *)&client_addr_size);
 	
-	InI4SocketConnection *client_connection = malloc(sizeof(InI4SocketConnection));
+	IP4ClientConnection *client_connection = malloc(sizeof(IP4ClientConnection));
 	assert(client_connection);
 
 	client_connection->socket_fd = client_socket_fd;
@@ -71,7 +71,7 @@ InI4SocketConnection *accept_incoming_connection_d(const int server_socket_fd)
 }
 
 
-void accept_incoming_connection_s(const int server_socket_fd, InI4SocketConnection *client_connection)
+void accept_incoming_connection_s(const int server_socket_fd, IP4ClientConnection *client_connection)
 {
 	// Critical Section
 	pthread_mutex_lock(&accept_connection_mutex);
@@ -92,7 +92,7 @@ void accept_incoming_connection_s(const int server_socket_fd, InI4SocketConnecti
 }
 
 
-void free_client_resource(InI4SocketConnection *client_connection)
+void free_client_resource(IP4ClientConnection *client_connection)
 {
 	// check if the pointer exists
 	if (!client_connection)
@@ -107,7 +107,7 @@ void free_client_resource(InI4SocketConnection *client_connection)
 
 int connect_and_execute_d(const int server_socket_fd)
 {
-	InI4SocketConnection *client_connection = accept_incoming_connection_d(server_socket_fd);
+	IP4ClientConnection *client_connection = accept_incoming_connection_d(server_socket_fd);
 	if (!client_connection->accepted_successful)
 		goto ErrorHandler;
 
@@ -128,7 +128,7 @@ ErrorHandler:
 }
 
 
-int connect_and_execute_s(const int server_socket_fd, InI4SocketConnection *client_connection)
+int connect_and_execute_s(const int server_socket_fd, IP4ClientConnection *client_connection)
 {
 	accept_incoming_connection_s(server_socket_fd, client_connection);
 	if (!client_connection->accepted_successful)
@@ -151,8 +151,8 @@ ErrorHandler:
 
 void *client_work(void *arg) 
 {
-	// cast to InI4SocketConnection
-	InI4SocketConnection *client_connection = (InI4SocketConnection *)arg;
+	// cast to IP4ClientConnection
+	IP4ClientConnection *client_connection = (IP4ClientConnection*)arg;
 	printf(">> client thread started for fd: %d\n", client_connection->socket_fd);
 
 	recv_print(client_connection->socket_fd);

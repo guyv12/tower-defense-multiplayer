@@ -5,7 +5,7 @@
 int main(int argc, char *argv[])
 {
 	// stack alloc the server
-	I4SocketServer server;
+	IP4SocketServer server;
 	init_I4Server(&server);
 
 	start_accepting_connections(&server);
