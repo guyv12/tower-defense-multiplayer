@@ -91,7 +91,7 @@ void tcp_broadcast();
 void udp_broadcast();
 
 /* Send a broadcast message to all the client's sockets. */
-void broadcast(const I4SocketServer *const server, char message[]);
+void broadcast(const IP4SocketServer *const server, char message[]);
 
 
 //---------------------------------- Client Connection ---------------------------------
@@ -100,13 +100,13 @@ void broadcast(const I4SocketServer *const server, char message[]);
 IP4ClientConnection *accept_incoming_connection_d(IP4SocketServer *const server);
 
 /* Connect static, existing client struct. */
-void accept_incoming_connection_s(I4SocketServer *const server, IP4ClientConnection *const client_connection);
+void accept_incoming_connection_s(IP4SocketServer *const server, IP4ClientConnection *const client_connection);
 
 /* Perform cleanup: close the client's socket and if the client's connection struct was heap allocated, free it. */
 void free_client_resource(IP4ClientConnection *const client_connection);
 
 /* Create new heap allocated client connection, and delegate a thread to handle it's work. */
-int connect_and_execute_d(I4SocketServer *const server);
+int connect_and_execute_d(IP4SocketServer *const server);
 
 /* Modify existing client connection, and delegate a thread to handle it's work. */
 int connect_and_execute_s(IP4SocketServer *const server, IP4ClientConnection *const client_connection);

@@ -91,7 +91,7 @@ void start_accepting_connections(IP4SocketServer *const server)
 }
 
 
-void broadcast(const I4SocketServer *const server, char message[])
+void broadcast(const IP4SocketServer *const server, char message[])
 {
 	pthread_mutex_lock(&client_list_mutex);
 
@@ -122,7 +122,7 @@ void udp_broadcast()
 static pthread_mutex_t accept_connection_mutex = PTHREAD_MUTEX_INITIALIZER;
 // needs to be global because it's used in 2 functions, to allow both ways of accepting an incoming connection simultaneously
 
-IP4ClientConnection *accept_incoming_connection_d(I4SocketServer *const server)
+IP4ClientConnection *accept_incoming_connection_d(IP4SocketServer *const server)
 {
 	// critical section
 	pthread_mutex_lock(&accept_connection_mutex);
@@ -189,7 +189,7 @@ void free_client_resource(IP4ClientConnection *const client_connection)
 }
 
 
-int connect_and_execute_d(I4SocketServer *const server)
+int connect_and_execute_d(IP4SocketServer *const server)
 {
 	IP4ClientConnection *client_connection = accept_incoming_connection_d(server);
 	if (!client_connection->accepted_successful)
