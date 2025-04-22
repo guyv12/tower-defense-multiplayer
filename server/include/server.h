@@ -79,10 +79,6 @@ void free_server_resource(IP4SocketServer *const server);
    Returns 0 on success, returns -1 on failure. */
 int add_new_client_connection(IP4ClientConnection *client_connections[], IP4ClientConnection *const client_connection);
 
-/* Find a corresponding entry in server's client_connections array, and assign NULL to it.
-   Returns 0 on success, returns -1 on failure. */
-int remove_client_connection(IP4ClientConnection *client_connections[], IP4ClientConnection *const client_connection);
-
 /* Bind the server to the created socket, and listen up to connection requests. */
 void start_accepting_connections(IP4SocketServer *const server);
 
@@ -96,21 +92,21 @@ void broadcast(const IP4SocketServer *const server, char message[]);
 
 //---------------------------------- Client Connection ---------------------------------
 
-/* Connect a new, dynamic, heap allocated client. User is responsible for freeing allocated struct. */
-IP4ClientConnection *accept_incoming_connection_d(IP4SocketServer *const server);
+/* Initialize new, heap allocated, client connection structure, with given values for socket fd, and address */
+IP4ClientConnection *init_new_I4Client(IP4ClientConnection *client_connections[], const int client_socket_fd,
+     const struct sockaddr_in client_addr);
 
-/* Connect static, existing client struct. */
-void accept_incoming_connection_s(IP4SocketServer *const server, IP4ClientConnection *const client_connection);
+/* Initialize existing client connection structure, with given values for socket fd, address, heap allocation */
+void init_I4Client(IP4ClientConnection *client_connections[],IP4ClientConnection *const client_connection,
+     const int client_socket_fd, const struct sockaddr_in client_addr);
+
+/* Loop of the main thread accepting client's connections */
+int accept_connections(IP4SocketServer *const server);
 
 /* Perform cleanup: close the client's socket and if the client's connection struct was heap allocated, free it. */
 void free_client_resource(IP4ClientConnection *const client_connection);
 
-/* Create new heap allocated client connection, and delegate a thread to handle it's work. */
-int connect_and_execute_d(IP4SocketServer *const server);
-
-/* Modify existing client connection, and delegate a thread to handle it's work. */
-int connect_and_execute_s(IP4SocketServer *const server, IP4ClientConnection *const client_connection);
-
+/* handle connected client's actions */
 void *client_handler(void *arg);
 
 int recv_print(const int client_socket_fd);

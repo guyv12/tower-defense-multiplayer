@@ -10,10 +10,7 @@ int main(int argc, char *argv[])
 
 	start_accepting_connections(&server);
 
-	while(true)
-		connect_and_execute_d(&server);
-
-	free_server_resource(&server);
+	accept_connections(&server);
 
 	return 0;
 }	

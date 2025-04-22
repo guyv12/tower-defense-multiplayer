@@ -57,30 +57,6 @@ ErrorHandler:
 }
 
 
-int remove_client_connection(IP4ClientConnection *client_connections[], IP4ClientConnection *const client_connection)
-{
-	pthread_mutex_lock(&client_list_mutex);
-
-	if (!client_connections || !client_connection || !client_connection->accepted_successful)
-		goto ErrorHandler;
-
-	for (int i = 0; i < MAX_CLIENTS; i++)
-	{
-		if (client_connections[i] == client_connection)
-		{
-			client_connections[i] = NULL;
-			pthread_mutex_unlock(&client_list_mutex);
-			return 0;
-		}
-	}
-	
-ErrorHandler:
-	// could not find a corresponding client connection in client_connections array
-	pthread_mutex_unlock(&client_list_mutex);
-	return -1;
-}
-
-
 void start_accepting_connections(IP4SocketServer *const server)
 {
 	int bind_result = bind(server->socket_fd, (struct sockaddr *)&server->address, sizeof(server->address));
@@ -118,61 +94,36 @@ void udp_broadcast()
 
 //---------------------------------- Client Connection ---------------------------------
 
-/* Mutex to guard the socket accept connection critical section. */
-static pthread_mutex_t accept_connection_mutex = PTHREAD_MUTEX_INITIALIZER;
-// needs to be global because it's used in 2 functions, to allow both ways of accepting an incoming connection simultaneously
-
-IP4ClientConnection *accept_incoming_connection_d(IP4SocketServer *const server)
+IP4ClientConnection *init_new_I4Client(IP4ClientConnection *client_connections[], const int client_socket_fd,
+	 const struct sockaddr_in client_addr)
 {
-	// critical section
-	pthread_mutex_lock(&accept_connection_mutex);
-
-	struct sockaddr_in client_addr;
-
-	int client_addr_size = sizeof(struct sockaddr_in);
-	int client_socket_fd = accept(server->socket_fd, (struct sockaddr *)&client_addr, (socklen_t *)&client_addr_size);
-	
 	IP4ClientConnection *client_connection = malloc(sizeof(IP4ClientConnection));
-	assert(client_connection);
+	client_connection->heap_alloc = true;
 
 	client_connection->socket_fd = client_socket_fd;
     client_connection->address = client_addr;
-	client_connection->accepted_successful = client_socket_fd > 0;
+	int addition_result = add_new_client_connection(client_connections, client_connection);
+
+	client_connection->accepted_successful = client_socket_fd > 0 && addition_result == 0;
 
     if (!client_connection->accepted_successful)
-		client_connection->error = client_socket_fd;
-
-	// signal to the program to attempt at freeing the pointer
-	client_connection->heap_alloc = true;
-
-	add_new_client_connection(server->client_connections, client_connection);
-
-	pthread_mutex_unlock(&accept_connection_mutex);
+		client_connection->error = client_socket_fd + addition_result;
 
 	return client_connection;
 }
 
 
-void accept_incoming_connection_s(IP4SocketServer *const server, IP4ClientConnection *const client_connection)
+void init_I4Client(IP4ClientConnection *client_connections[], IP4ClientConnection *const client_connection,
+	 const int client_socket_fd, const struct sockaddr_in client_addr)
 {
-	// critical section
-	pthread_mutex_lock(&accept_connection_mutex);
-
-	struct sockaddr_in client_addr;
-
-	int client_addr_size = sizeof(struct sockaddr_in);
-	int client_socket_fd = accept(server->socket_fd, (struct sockaddr *)&client_addr, (socklen_t *)&client_addr_size);
-
 	client_connection->socket_fd = client_socket_fd;
     client_connection->address = client_addr;
-	client_connection->accepted_successful = client_socket_fd > 0;
+	int addition_result = add_new_client_connection(client_connections, client_connection);
+
+	client_connection->accepted_successful = client_socket_fd > 0 && addition_result == 0;
 
     if (!client_connection->accepted_successful)
-		client_connection->error = client_socket_fd;
-
-	add_new_client_connection(server->client_connections, client_connection);
-
-	pthread_mutex_unlock(&accept_connection_mutex);
+		client_connection->error = client_socket_fd + addition_result;
 }
 
 
@@ -189,48 +140,38 @@ void free_client_resource(IP4ClientConnection *const client_connection)
 }
 
 
-int connect_and_execute_d(IP4SocketServer *const server)
+int accept_connections(IP4SocketServer *const server)
 {
-	IP4ClientConnection *client_connection = accept_incoming_connection_d(server);
-	if (!client_connection->accepted_successful)
-		goto ErrorHandler;
+	/* Mutex to guard the socket accept connection critical section. */
+	static pthread_mutex_t accept_connection_mutex = PTHREAD_MUTEX_INITIALIZER;
 
-	pthread_t client_thread;
+	while (true)
+	{
+		pthread_mutex_lock(&accept_connection_mutex);
 
-	int create_thread_result = pthread_create(&client_thread, NULL, client_handler, (void *)client_connection);
-	if (create_thread_result != 0)
-		goto ErrorHandler;
+		struct sockaddr_in client_addr;
 
-	pthread_detach(client_thread);
+		int client_addr_size = sizeof(struct sockaddr_in);
+		int client_socket_fd = accept(server->socket_fd, (struct sockaddr *)&client_addr, (socklen_t *)&client_addr_size);
 
+		pthread_t client_thread;
+		int create_thread_result = pthread_create(&client_thread, NULL, client_handler, 
+			init_new_I4Client(server->client_connections, client_socket_fd, client_addr));
+
+		if (create_thread_result != 0)
+			goto ErrorHandler;
+
+		pthread_detach(client_thread);
+
+		pthread_mutex_unlock(&accept_connection_mutex);
+	}
+
+	free_server_resource(server);
 	return 0;
 
 ErrorHandler:
-
-	free_client_resource(client_connection);
-	return -1;
-}
-
-
-int connect_and_execute_s(IP4SocketServer *const server, IP4ClientConnection *const client_connection)
-{
-	accept_incoming_connection_s(server, client_connection);
-	if (!client_connection->accepted_successful)
-		goto ErrorHandler;
-
-	pthread_t client_thread;
-
-	int create_thread_result = pthread_create(&client_thread, NULL, client_handler, (void *const)client_connection);
-	if (create_thread_result != 0)
-		goto ErrorHandler;
-
-	pthread_detach(client_thread);
-
-	return 0;
-
-ErrorHandler:
-
-	free_client_resource(client_connection);
+	
+	perror("client handler could not be dispatched\n");
 	return -1;
 }
 
