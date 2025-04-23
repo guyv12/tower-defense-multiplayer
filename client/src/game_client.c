@@ -1,4 +1,4 @@
-#include "client.h"
+#include "game_client.h"
 
 #include <stdio.h>
 #include <stdlib.h>
