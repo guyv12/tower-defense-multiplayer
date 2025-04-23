@@ -11,9 +11,6 @@
 typedef struct IP4Server IP4Server;
 
 
-typedef struct IP4Client IP4Client;
-
-
 //----------------------------- Client Struct --------------------------------
 
 typedef struct IP4Client IP4Client;
@@ -25,18 +22,20 @@ struct IP4Client
     /* TCP Socket IP Address */
     struct sockaddr_in tcp_addr;
 
-    /* UDP Socket File Descriptor */
-    int udp_sfd;
     /* UDP Socket IP Address */
     struct sockaddr_in udp_addr;
 
-    const IP4Server *my_server;
+    // const IP4Server *my_server;
 
     bool heap_alloc;
 };
 
 
 //------------------------------- Functions ----------------------------------
+
+void construct_client_tcp_socket(IP4Client *const client, int tcp_sfd, struct sockaddr_in tcp_addr);
+
+void construct_client_udp_address(IP4Client *const client, const IP4Server *const server);
 
 IP4Client *new_IP4Client(const IP4Server *const server, int tcp_sfd, struct sockaddr_in tcp_addr);
 

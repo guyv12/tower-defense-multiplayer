@@ -44,9 +44,9 @@ struct IP4Server
 
 //------------------------------- Functions ----------------------------------
 
-void construct_tcp_socket(IP4Server *const server);
+void construct_server_tcp_socket(IP4Server *const server);
 
-void construct_udp_socket(IP4Server *const server);
+void construct_server_udp_socket(IP4Server *const server);
 
 void construct_client_array(IP4Server *const server);
 

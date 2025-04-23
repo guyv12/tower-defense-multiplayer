@@ -11,7 +11,7 @@
 
 //---------------------------------- Server Connection ---------------------------------
 
-void construct_tcp_socket(IP4Server *const server)
+void construct_server_tcp_socket(IP4Server *const server)
 {
 	server->tcp_sfd = create_tcp_ipv4_socket();
 	assert(server->tcp_sfd != -1);
@@ -27,7 +27,7 @@ void construct_tcp_socket(IP4Server *const server)
 }
 
 
-void construct_udp_socket(IP4Server *const server)
+void construct_server_udp_socket(IP4Server *const server)
 {
 	server->udp_sfd = create_udp_ipv4_socket();
 	assert(server->udp_sfd != -1);
@@ -50,8 +50,8 @@ void construct_client_array(IP4Server *const server)
 //TODO add some error handling
 void init_IP4Server(IP4Server *const server)
 {
-	construct_tcp_socket(server);
-	construct_udp_socket(server);
+	construct_server_tcp_socket(server);
+	construct_server_udp_socket(server);
 
 	construct_client_array(server);
 	init_eventq(&server->event_queue);
@@ -87,7 +87,6 @@ void accept_connections(IP4Server *const server)
 	while (server->running)
 	{
 		struct sockaddr_in client_addr;
-
 		int client_addr_size = sizeof(struct sockaddr_in);
 		int client_sfd = accept(server->tcp_sfd, (struct sockaddr *)&client_addr, (socklen_t *)&client_addr_size);
 		

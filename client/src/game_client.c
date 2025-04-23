@@ -7,17 +7,27 @@
 #include <string.h>
 
 
-void client_connect(const char const *ip, const unsigned int port_number)
+void client_connect(const char *const ip, const unsigned int port_number)
 {
     // client socket construction
     int socket_fd = create_tcp_ipv4_socket();
     assert(socket_fd != -1);
-	struct sockaddr_in *addr = create_tcp_ipv4_address(ip, port_number);
-    assert(addr);
+	struct sockaddr_in tcp_addr;
+    int result = create_ipv4_address(&tcp_addr, ip, port_number);
+    assert(result != -1);
 
     // connect to the socket and send message
-	if (connect(socket_fd, (struct sockaddr *)addr, sizeof(*addr)) == 0)
+	if (connect(socket_fd, (struct sockaddr *)&tcp_addr, sizeof(tcp_addr)) == 0)
 		printf("connection established\n");
+
+    // UDP socket setup
+    int udp_socket_fd = create_udp_ipv4_socket();
+    assert(udp_socket_fd != -1);
+    struct sockaddr_in udp_addr;
+    result = create_ipv4_address(&udp_addr, ip, port_number);
+    assert(result != -1);
+    bind(udp_socket_fd, (struct sockaddr *)&udp_addr, sizeof(udp_addr));
+    ssize_t udp_sent = sendto(udp_socket_fd, "OK", 2, 0, (struct sockaddr *)&udp_addr, sizeof(udp_addr));
 
     char *line = NULL;
     size_t line_size = 0;
