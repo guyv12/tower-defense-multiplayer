@@ -79,6 +79,7 @@ void clear_server(IP4Server *const server)
 	close(server->udp_sfd);
 
 	// Close all client connections as well
+	tcp_broadcast(server, NULL);
 }
 
 
@@ -103,7 +104,6 @@ void accept_connections(IP4Server *const server)
 	}
 
 ErrorHandler:
-	tcp_broadcast(server, NULL);
 	pthread_join(server->client_checker, NULL);
 	pthread_join(server->event_handler, NULL);
 	clear_server(server);
