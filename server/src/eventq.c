@@ -17,3 +17,9 @@ void withdraw(EventQueue *const eventq)
 {
 
 }
+
+
+bool empty(const EventQueue *const eventq)
+{
+    return true;
+}

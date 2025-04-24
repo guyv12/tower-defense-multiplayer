@@ -91,6 +91,7 @@ void accept_connections(IP4Server *const server)
 		int client_sfd = accept(server->tcp_sfd, (struct sockaddr *)&client_addr, (socklen_t *)&client_addr_size);
 		
 		IP4Client *client = new_IP4Client(server, client_sfd, client_addr);
+		add_new_client(server, client);
 
 		pthread_t client_thread;
 
@@ -102,6 +103,7 @@ void accept_connections(IP4Server *const server)
 	}
 
 ErrorHandler:
+	tcp_broadcast(server, NULL);
 	pthread_join(server->client_checker, NULL);
 	pthread_join(server->event_handler, NULL);
 	clear_server(server);
@@ -125,8 +127,69 @@ void *handle_events(void *arg)
 	IP4Server *const server = (IP4Server *const)arg;
 	while (server->running)
 	{
-		
+		while(!empty(&server->event_queue))
+		{
+			/* handle events */
+		}
 	}
 
 	return NULL;
+}
+
+
+int add_new_client(IP4Server *const server, IP4Client *const client)
+{
+	for (int i = 0; i < MAX_CLIENTS; i++)
+	{
+		if (!server->clients[i])
+		{
+			server->clients[i] = client;
+			return 0;
+		}
+	}
+
+ErrorHandler:
+	return -1;
+}
+
+
+int tcp_broadcast(IP4Server *const server, const char *message)
+{
+	if (!message)
+		message = "END";
+		
+	for (int i = 0; i < MAX_CLIENTS; i++)
+	{
+		int sfd = server->clients[i]->tcp_sfd;
+		ssize_t amount_sent = send(sfd, message, strlen(message), 0);
+
+		if (amount_sent != strlen(message))
+			goto ErrorHandler;
+	}
+
+	return 0;
+
+ErrorHandler:
+	return -1;
+}
+
+
+int udp_broadcast(IP4Server *const server, const char *message)
+{
+	if (!message)
+		message = "END";
+		
+	for (int i = 0; i < MAX_CLIENTS; i++)
+	{
+		struct sockaddr_in addr = server->clients[i]->udp_addr;
+		ssize_t amount_sent = sendto(server->udp_sfd, message, strlen(message), 0, (struct sockaddr *)&addr, sizeof(addr));
+
+		if (amount_sent != strlen(message))
+			goto ErrorHandler;
+	}
+
+	return 0;
+
+ErrorHandler:
+	return -1;
 }

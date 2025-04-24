@@ -60,4 +60,10 @@ void *check_clients(void *arg);
 
 void *handle_events(void *arg);
 
+int add_new_client(IP4Server *const server, IP4Client *const client);
+
+int tcp_broadcast(IP4Server *const server, const char *message);
+
+int udp_broadcast(IP4Server *const server, const char *message);
+
 #endif
