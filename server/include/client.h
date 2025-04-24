@@ -25,7 +25,8 @@ struct IP4Client
     /* UDP Socket IP Address */
     struct sockaddr_in udp_addr;
 
-    // const IP4Server *my_server;
+    // to re-think
+    int server_udp_sfd;
 
     bool heap_alloc;
 };

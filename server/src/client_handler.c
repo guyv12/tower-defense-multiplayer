@@ -1,8 +1,7 @@
 #include "client_handler.h"
-#include "client.h"
 
 #include <stdio.h>
-
+#include <string.h>
 
 void *client_handler(void *arg)
 {
@@ -10,7 +9,7 @@ void *client_handler(void *arg)
 	
     printf(">> client thread started for fd: %d\n", client->tcp_sfd);
 
-	recv_print(client->tcp_sfd);
+	recv_print(client);
 
     clear_client(client);
     
@@ -18,12 +17,12 @@ void *client_handler(void *arg)
 }
 
 
-int recv_print(const int client_tcp_sfd)
+int recv_print(IP4Client *const client)
 {
 	char buffer[1024] = {};
 	while(true)
 	{
-		ssize_t amount_recieved = recv(client_tcp_sfd, buffer, 1024, 0);
+		ssize_t amount_recieved = recv(client->tcp_sfd, buffer, 1024, 0);
 
 		if (amount_recieved == 0)
 			return 0;
@@ -34,6 +33,7 @@ int recv_print(const int client_tcp_sfd)
 		buffer[amount_recieved] = '\0';
     	printf("response was : %s", buffer);
 
+		sendto(client->server_udp_sfd, buffer, strlen(buffer), 0, (struct sockaddr *)&client->udp_addr, sizeof(client->udp_addr));
 	}
 
 	// Error Handling

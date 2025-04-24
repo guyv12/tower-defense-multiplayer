@@ -22,6 +22,8 @@ void construct_client_udp_address(IP4Client *const client, const IP4Server *cons
 
     int recv_len = recvfrom(server->udp_sfd, NULL, 0, 0, (struct sockaddr *)&client_addr, &addr_len);
     client->udp_addr = client_addr;
+
+    client->server_udp_sfd = server->udp_sfd;
 }
 
 

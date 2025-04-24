@@ -33,10 +33,18 @@ void client_connect(const char *const ip, const unsigned int port_number)
     size_t line_size = 0;
     printf("Input data or smth\n");
 
+    char buffer[1024];
+
     while(true)
     {
         ssize_t char_count = getline(&line, &line_size, stdin);
         ssize_t amount_sent = send(socket_fd, line, char_count, 0);
+
+        struct sockaddr_in server_addr;
+        socklen_t addr_len = sizeof(server_addr);
+
+        int recv_len = recvfrom(udp_socket_fd, buffer, 1024, 0, (struct sockaddr *)&server_addr, &addr_len);
+        printf("%s", buffer);
 
         if(!strncmp(line, "exit", 4))
             break;
