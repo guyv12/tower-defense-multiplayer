@@ -1,6 +1,8 @@
 client/.vscode/
 client/target/
+
 server/.vscode/
 server/target/
-rust-client/.vscode/
-rust-client/target/
+
+python-client/.vscode
+python-client/venv

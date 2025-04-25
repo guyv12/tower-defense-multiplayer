@@ -50,11 +50,16 @@ void construct_client_array(IP4Server *const server)
 //TODO add some error handling
 void init_IP4Server(IP4Server *const server)
 {
+	server->running = true;
+	
 	construct_server_tcp_socket(server);
 	construct_server_udp_socket(server);
 
 	construct_client_array(server);
 	init_eventq(&server->event_queue);
+
+	pthread_mutex_init(&server->udp_socket_lock, NULL);
+	pthread_mutex_init(&server->clients_array_lock, NULL);
 
 	pthread_create(&server->client_checker, NULL, check_clients, (void *)server);
 	pthread_create(&server->event_handler, NULL, handle_events, (void *)server);
@@ -160,6 +165,9 @@ int tcp_broadcast(IP4Server *const server, const char *message)
 		
 	for (int i = 0; i < MAX_CLIENTS; i++)
 	{
+		if (!server->clients[i])
+			continue;
+
 		int sfd = server->clients[i]->tcp_sfd;
 		ssize_t amount_sent = send(sfd, message, strlen(message), 0);
 

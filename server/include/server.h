@@ -39,6 +39,9 @@ struct IP4Server
 
     pthread_t client_checker;
     pthread_t event_handler;
+
+    pthread_mutex_t udp_socket_lock;
+    pthread_mutex_t clients_array_lock;
 };
 
 

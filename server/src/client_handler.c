@@ -31,9 +31,7 @@ int recv_print(IP4Client *const client)
 			break;
 
 		buffer[amount_recieved] = '\0';
-    	printf("response was : %s", buffer);
-
-		sendto(client->server_udp_sfd, buffer, strlen(buffer), 0, (struct sockaddr *)&client->udp_addr, sizeof(client->udp_addr));
+    	printf("response was : %s\n", buffer);
 	}
 
 	// Error Handling
