@@ -5,4 +5,5 @@ server/.vscode/
 server/target/
 
 python-client/.vscode
+python-client/__pycache__
 python-client/venv
