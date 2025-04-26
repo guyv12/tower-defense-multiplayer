@@ -1,60 +1,81 @@
-import pygame    
+import pygame
+import threading
 
-from connection import *
+from connection import Connection
 
 
-def game():
-    pygame.init()
-    connection = Connection()
-    GRID_WIDTH = 100
-    GRID_HEIGHT = 100
+class Game:
+
+    def __init__(self):
+        pygame.init()
+        self.connection = Connection()
+
+        self.GRID_WIDTH = 100
+        self.GRID_HEIGHT = 100
+
+        self.screen_width = 800
+        self.screen_height = 600
+        self.screen = pygame.display.set_mode((self.screen_width, self.screen_height))
+        pygame.display.set_caption("WSAD rectangle")
+
+        self.rect_grid_x = 50
+        self.rect_grid_y = 50
+
+        self.obj_id = 1  # later will be assigned properly
+
+        self.rect_width = self.screen_width // self.GRID_WIDTH
+        self.rect_height = self.screen_height // self.GRID_HEIGHT
+        self.rect_color = (255, 0, 0)
+
+        self.clock = pygame.time.Clock()
+        self.running = True
+
+        # <<< START UDP LISTEN THREAD >>>
+        self.udp_thread = threading.Thread(target=self.listen_udp, daemon=True)
+        self.udp_thread.start()
+
+
+    def run(self):
+        while self.running:
+            moved = False
+
+            for event in pygame.event.get():
+                if event.type == pygame.QUIT:
+                    self.running = False
+
+            keys = pygame.key.get_pressed()
+            if keys[pygame.K_w]:
+                self.rect_grid_y = max(0, self.rect_grid_y - 1)
+                moved = True
+            if keys[pygame.K_s]:
+                self.rect_grid_y = min(self.GRID_HEIGHT - 1, self.rect_grid_y + 1)
+                moved = True
+            if keys[pygame.K_a]:
+                self.rect_grid_x = max(0, self.rect_grid_x - 1)
+                moved = True
+            if keys[pygame.K_d]:
+                self.rect_grid_x = min(self.GRID_WIDTH - 1, self.rect_grid_x + 1)
+                moved = True
+
+            if moved:
+                self.connection.send_movement(self.obj_id, self.rect_grid_x, self.rect_grid_y)
+
+            self.screen.fill((0, 0, 0))
+            screen_x = self.rect_grid_x * self.rect_width
+            screen_y = self.rect_grid_y * self.rect_height
+            pygame.draw.rect(self.screen, self.rect_color, (screen_x, screen_y, self.rect_width, self.rect_height))
+            pygame.display.flip()
+
+            self.clock.tick(60)
 
     
-
-    screen_width = 800
-    screen_height = 600
-    screen = pygame.display.set_mode((screen_width, screen_height))
-    pygame.display.set_caption("WSAD rectangle")
-
-    rect_grid_x = 50  # Start na gridzie
-    rect_grid_y = 50
-    obj_id = 1  # np. klient ma id = 1
-
-    rect_width = screen_width // GRID_WIDTH
-    rect_height = screen_height // GRID_HEIGHT
-    rect_color = (255, 0, 0)
-
-    clock = pygame.time.Clock()
-
-    running = True
-    while running:
-        moved = False
-
-        for event in pygame.event.get():
-            if event.type == pygame.QUIT:
-                running = False
-
-        keys = pygame.key.get_pressed()
-        if keys[pygame.K_w]:
-            rect_grid_y = max(0, rect_grid_y - 1)
-            moved = True
-        if keys[pygame.K_s]:
-            rect_grid_y = min(GRID_HEIGHT - 1, rect_grid_y + 1)
-            moved = True
-        if keys[pygame.K_a]:
-            rect_grid_x = max(0, rect_grid_x - 1)
-            moved = True
-        if keys[pygame.K_d]:
-            rect_grid_x = min(GRID_WIDTH - 1, rect_grid_x + 1)
-            moved = True
-
-        if moved:
-            connection.send_movement(obj_id, rect_grid_x, rect_grid_y)
-
-        screen.fill((0, 0, 0))
-        screen_x = rect_grid_x * rect_width
-        screen_y = rect_grid_y * rect_height
-        pygame.draw.rect(screen, rect_color, (screen_x, screen_y, rect_width, rect_height))
-        pygame.display.flip()
-
-        clock.tick(60)
+    def listen_udp(self):
+        while self.running:
+            try:
+                data, addr = self.connection.udp_socket.recvfrom(1024)
+                if data:
+                    # Na razie tylko print, potem ogarniesz parsowanie
+                    print(f"Received UDP data: {data}")
+            except Exception as e:
+                print(f"UDP listening error: {e}")
+                break

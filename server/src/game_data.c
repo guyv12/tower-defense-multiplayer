@@ -1,5 +1,7 @@
 #include "game_data.h"
 
+#include <stdio.h>
+
 void init_game_data(GameData *const game_data)
 {
     game_data->x1 = 10;

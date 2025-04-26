@@ -195,6 +195,9 @@ int udp_broadcast(IP4Server *const server, const char *message)
 		
 	for (int i = 0; i < MAX_CLIENTS; i++)
 	{
+		if (!server->clients[i])
+			continue;
+			
 		struct sockaddr_in addr = server->clients[i]->udp_addr;
 		ssize_t amount_sent = sendto(server->udp_sfd, message, strlen(message), 0, (struct sockaddr *)&addr, sizeof(addr));
 
