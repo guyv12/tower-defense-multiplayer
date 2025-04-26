@@ -3,12 +3,13 @@
 
 #include "socket_util.h"
 #include "eventq.h"
+#include "game_data.h"
 
 #include <stdbool.h>
 #include <pthread.h>
 
 #define PORT_NUMBER 2000
-#define MAX_CLIENTS 10
+#define MAX_CLIENTS 2
 
 //----------------------------- Client Struct --------------------------------
 
@@ -37,6 +38,9 @@ struct IP4Server
     IP4Client *clients[MAX_CLIENTS];
     EventQueue event_queue;
 
+    GameData game_data;
+
+    
     pthread_t client_checker;
     pthread_t event_handler;
 

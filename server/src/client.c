@@ -33,17 +33,21 @@ void construct_client_udp_address(IP4Client *const client, IP4Server *const serv
 
 void confirm_tcp_connection(IP4Client *const client)
 {
-    send(client->tcp_sfd, "OK", 3, 0);
+    send(client->tcp_sfd, "TCP_OK", 7, 0);
 }
 
 
 void confirm_udp_connection(IP4Client *const client, IP4Server *const server)
 {
-    pthread_mutex_lock(&server->udp_socket_lock);
+    /* send confirmation message of establishing UDP connection via TCP? */
+    
+    // pthread_mutex_lock(&server->udp_socket_lock);
 
-    ssize_t udp_sent = sendto(server->udp_sfd, "OK", 3, 0, (struct sockaddr *)&client->udp_addr, sizeof(client->udp_addr));
+    // ssize_t udp_sent = sendto(server->udp_sfd, "UDP_OK", 7, 0, (struct sockaddr *)&client->udp_addr, sizeof(client->udp_addr));
 
-    pthread_mutex_unlock(&server->udp_socket_lock);
+    // pthread_mutex_unlock(&server->udp_socket_lock);
+
+    send(client->tcp_sfd, "UDP_OK", 7, 0);
 }
 
 
@@ -53,11 +57,15 @@ IP4Client *new_IP4Client(IP4Server *const server, int tcp_sfd, struct sockaddr_i
     if (!new_client)
         goto ErrorHandler;
 
+    new_client->id = rand() % 100;
+
     construct_client_tcp_socket(new_client, tcp_sfd, tcp_addr);
     confirm_tcp_connection(new_client);
 
     construct_client_udp_address(new_client, server);
     confirm_udp_connection(new_client, server);
+
+    new_client->event_queue = &server->event_queue;
 
     // signal to the program to attempt at freeing the pointer
     new_client->heap_alloc = true;

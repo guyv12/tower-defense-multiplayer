@@ -2,6 +2,7 @@
 #define CLIENT_H
 
 #include "socket_util.h"
+#include "eventq.h"
 
 #include <stdio.h>
 #include <stdbool.h>
@@ -17,6 +18,9 @@ typedef struct IP4Client IP4Client;
 
 struct IP4Client
 {
+    /* To work against false packets */
+    int id;
+
     /* TCP Socket File Descriptor */
     int tcp_sfd;
     /* TCP Socket IP Address */
@@ -27,6 +31,9 @@ struct IP4Client
 
     // to re-think
     int server_udp_sfd;
+
+    /* REFERENCED SERVER'S EVENT QUEUE, USE ONLY EVENTQ FUNCTIONS, DO NOT MODIFY */
+    EventQueue *event_queue;
 
     bool heap_alloc;
 };

@@ -11,9 +11,9 @@ class Connection:
         self.tcp_socket.connect((self.HOST, self.PORT))
         print('[TCP] Connected to server')
 
-        tcp_response = self.tcp_socket.recv(1024).decode()
-        if tcp_response.strip() != "OK\0":
-            raise ConnectionError(f"[TCP] Unexpected response: {tcp_response}")
+        response = self.tcp_socket.recv(1024).decode()
+        if response.strip() != "TCP_OK\0":
+            raise ConnectionError(f"[TCP] Unexpected response: {response}")
         print('[TCP] Received OK from server')
 
         self.udp_socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -22,8 +22,12 @@ class Connection:
         self.udp_socket.sendto(b"OK", (self.HOST, self.PORT))
         print('[UDP] Sent initial OK to server')
 
-        data, addr = self.udp_socket.recvfrom(1024)
-        udp_response = data.decode()
-        if udp_response.strip() != "OK\0":
-            raise ConnectionError(f"[UDP] Unexpected response: {udp_response}")
+        response = self.tcp_socket.recv(1024).decode()
+        if response.strip() != "UDP_OK\0":
+            raise ConnectionError(f"[TCP] Unexpected response: {response}")
         print('[UDP] Received OK from server')
+
+    
+    def send_movement(self, obj_id: int, x: int, y: int):
+        payload = bytes([obj_id, x, y])
+        self.tcp_socket.send(payload)

@@ -1,42 +1,60 @@
 import pygame    
 
+from connection import *
 
-# NGL that's AI generated code - will defo be rebuilt, for now it stays for simple tests
 
 def game():
     pygame.init()
+    connection = Connection()
+    GRID_WIDTH = 100
+    GRID_HEIGHT = 100
+
+    
 
     screen_width = 800
     screen_height = 600
     screen = pygame.display.set_mode((screen_width, screen_height))
     pygame.display.set_caption("WSAD rectangle")
 
-    rect_x = 400
-    rect_y = 300
-    rect_width = 50
-    rect_height = 50
+    rect_grid_x = 50  # Start na gridzie
+    rect_grid_y = 50
+    obj_id = 1  # np. klient ma id = 1
+
+    rect_width = screen_width // GRID_WIDTH
+    rect_height = screen_height // GRID_HEIGHT
     rect_color = (255, 0, 0)
 
-    speed = 5
+    clock = pygame.time.Clock()
 
     running = True
     while running:
+        moved = False
+
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 running = False
 
         keys = pygame.key.get_pressed()
         if keys[pygame.K_w]:
-            rect_y -= speed
+            rect_grid_y = max(0, rect_grid_y - 1)
+            moved = True
         if keys[pygame.K_s]:
-            rect_y += speed
+            rect_grid_y = min(GRID_HEIGHT - 1, rect_grid_y + 1)
+            moved = True
         if keys[pygame.K_a]:
-            rect_x -= speed
+            rect_grid_x = max(0, rect_grid_x - 1)
+            moved = True
         if keys[pygame.K_d]:
-            rect_x += speed
+            rect_grid_x = min(GRID_WIDTH - 1, rect_grid_x + 1)
+            moved = True
+
+        if moved:
+            connection.send_movement(obj_id, rect_grid_x, rect_grid_y)
 
         screen.fill((0, 0, 0))
-        pygame.draw.rect(screen, rect_color, (rect_x, rect_y, rect_width, rect_height))
+        screen_x = rect_grid_x * rect_width
+        screen_y = rect_grid_y * rect_height
+        pygame.draw.rect(screen, rect_color, (screen_x, screen_y, rect_width, rect_height))
         pygame.display.flip()
 
-        pygame.time.Clock().tick(60)
+        clock.tick(60)

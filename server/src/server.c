@@ -57,6 +57,7 @@ void init_IP4Server(IP4Server *const server)
 
 	construct_client_array(server);
 	init_eventq(&server->event_queue);
+	init_game_data(&server->game_data);
 
 	pthread_mutex_init(&server->udp_socket_lock, NULL);
 	pthread_mutex_init(&server->clients_array_lock, NULL);
@@ -134,7 +135,10 @@ void *handle_events(void *arg)
 	{
 		while(!empty(&server->event_queue))
 		{
-			/* handle events */
+			process_event(withdraw(&server->event_queue), &server->game_data);
+
+			// Test only
+			udp_broadcast(server, serialize_game_data(&server->game_data));
 		}
 	}
 
@@ -184,6 +188,8 @@ ErrorHandler:
 
 int udp_broadcast(IP4Server *const server, const char *message)
 {
+	pthread_mutex_lock(&server->udp_socket_lock);
+
 	if (!message)
 		message = "END";
 		
@@ -196,8 +202,10 @@ int udp_broadcast(IP4Server *const server, const char *message)
 			goto ErrorHandler;
 	}
 
+	pthread_mutex_unlock(&server->udp_socket_lock);
 	return 0;
 
 ErrorHandler:
+	pthread_mutex_unlock(&server->udp_socket_lock);
 	return -1;
 }
