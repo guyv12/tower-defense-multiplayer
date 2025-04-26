@@ -13,6 +13,8 @@ void init_eventq(EventQueue *const eventq)
 
 void submit(EventQueue *const eventq, const Event new_event)
 {
+    // TODO wrap around the array
+
     pthread_mutex_lock(&eventq->qlock);
 
     eventq->events[++eventq->tail] = new_event;
@@ -23,6 +25,8 @@ void submit(EventQueue *const eventq, const Event new_event)
 
 Event withdraw(EventQueue *const eventq)
 {
+    // TODO wrap around the array
+    
     pthread_mutex_lock(&eventq->qlock);
 
     Event event = eventq->events[eventq->head++];
@@ -68,6 +72,7 @@ void process_event(Event event, GameData *const game_data)
 
 void handle_move(int obj_id, int x, int y, GameData *const game_data)
 {
+    // todo kurwa cos zeby to skurwysynstwo dzialalo ni
     if (obj_id = 1)
     {
         game_data->x1 = x;
