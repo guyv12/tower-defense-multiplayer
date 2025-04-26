@@ -37,23 +37,3 @@ class Connection:
     def send_movement(self, obj_id: int, x: int, y: int):
         payload = bytes([obj_id, x, y])
         self.tcp_socket.send(payload)
-
-    
-    def listen_udp(self):
-        while self.running:
-            try:
-                data, addr = self.udp_socket.recvfrom(1024)
-                decoded = data.decode()
-                self.parse_game_data(decoded)
-            except Exception as e:
-                print(f"UDP receive error: {e}")
-                
-
-    def parse_game_data(self, data: str):
-        """
-        np. data = "0:10:20|1:30:40"
-        """
-        updates = data.split('|')
-        for update in updates:
-            obj_id, x, y = map(int, update.split(':'))
-            self.positions[obj_id] = (x, y)

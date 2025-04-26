@@ -54,11 +54,12 @@ int submit_events(IP4Client *const client)
 		//TODO parse events
 		event.type = MOVE;
 		MoveArgs *args = malloc(sizeof(MoveArgs));
-		args->x = (int)buffer[0];
-		args->y = (int)buffer[1];
+		args->x = (int)buffer[1];
+		args->y = (int)buffer[2];
 		event.args = args;
 		
 		submit(client->event_queue, event);
+		memset(buffer, 0, 1024);
 	}
 
 	// Error Handling

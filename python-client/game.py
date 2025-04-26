@@ -73,9 +73,21 @@ class Game:
         while self.running:
             try:
                 data, addr = self.connection.udp_socket.recvfrom(1024)
-                if data:
-                    # Na razie tylko print, potem ogarniesz parsowanie
-                    print(f"Received UDP data: {data}")
+                decoded = data.decode()
+                self.parse_game_data(decoded)
+
             except Exception as e:
                 print(f"UDP listening error: {e}")
                 break
+
+
+    def parse_game_data(self, data: str):
+        if data:
+            players = data.split('|')
+            for player in players:
+                obj_id, x, y = map(int, player.split(':'))
+                if obj_id == self.obj_id:
+                    print(f"x:{x}, y:{y}")
+                    self.rect_grid_x = x
+                    self.rect_grid_y = y
+
