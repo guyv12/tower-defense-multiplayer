@@ -62,8 +62,8 @@ void init_IP4Server(IP4Server *const server)
 	pthread_mutex_init(&server->udp_socket_lock, NULL);
 	pthread_mutex_init(&server->clients_array_lock, NULL);
 
-	pthread_create(&server->client_checker, NULL, check_clients, (void *)server);
-	pthread_create(&server->event_handler, NULL, handle_events, (void *)server);
+	pthread_create(&server->minor_event_handler, NULL, handle_minor_events, (void *)server);
+	pthread_create(&server->major_event_handler, NULL, handle_major_events, (void *)server);
 
 	/* main thread goes to accept and clean */
 	accept_connections(server);
@@ -86,8 +86,13 @@ void clear_server(IP4Server *const server)
 
 	// Close all client connections as well
 	tcp_broadcast(server, NULL);
+
+	pthread_mutex_destroy(&server->udp_socket_lock);
+	pthread_mutex_destroy(&server->clients_array_lock);
 }
 
+
+//------------------------------------ Server Threads ---------------------------------
 
 void accept_connections(IP4Server *const server)
 {
@@ -110,41 +115,44 @@ void accept_connections(IP4Server *const server)
 	}
 
 ErrorHandler:
-	pthread_join(server->client_checker, NULL);
-	pthread_join(server->event_handler, NULL);
+	server->running = false;
+	pthread_join(server->minor_event_handler, NULL);
+	pthread_join(server->major_event_handler, NULL);
 	clear_server(server);
 }
 
 
-void *check_clients(void *arg)
+void *handle_minor_events(void *arg)
 {
 	IP4Server *const server = (IP4Server *const)arg;
+
 	while (server->running)
 	{
-
+		/* get udp event, process, broadcast */
 	}
 
 	return NULL;
 }
 
 
-void *handle_events(void *arg)
+void *handle_major_events(void *arg)
 {
 	IP4Server *const server = (IP4Server *const)arg;
+
 	while (server->running)
 	{
-		while(!empty(&server->event_queue))
+		while (!empty(&server->event_queue))
 		{
 			process_event(withdraw(&server->event_queue), &server->game_data);
-
-			// Test only
-			udp_broadcast(server, serialize_game_data(&server->game_data));
+			tcp_broadcast(server, serialize_game_data(&server->game_data));
 		}
 	}
 
 	return NULL;
 }
 
+
+//-------------------------------- Server Clients Array --------------------------------
 
 int add_new_client(IP4Server *const server, IP4Client *const client)
 {
@@ -161,6 +169,8 @@ ErrorHandler:
 	return -1;
 }
 
+
+//---------------------------------- Server Broadcasts ---------------------------------
 
 int tcp_broadcast(IP4Server *const server, const char *message)
 {

@@ -41,8 +41,8 @@ struct IP4Server
     GameData game_data;
 
     
-    pthread_t client_checker;
-    pthread_t event_handler;
+    pthread_t minor_event_handler;
+    pthread_t major_event_handler;
 
     pthread_mutex_t udp_socket_lock;
     pthread_mutex_t clients_array_lock;
@@ -63,9 +63,9 @@ void clear_server(IP4Server *const server);
 
 void accept_connections(IP4Server *const server);
 
-void *check_clients(void *arg);
+void *handle_minor_events(void *arg);
 
-void *handle_events(void *arg);
+void *handle_major_events(void *arg);
 
 int add_new_client(IP4Server *const server, IP4Client *const client);
 

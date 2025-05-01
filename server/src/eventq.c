@@ -2,43 +2,55 @@
 
 #include <stdlib.h>
 
-void init_eventq(EventQueue *const eventq)
-{
-    eventq->head = 0;
-    eventq->tail = 0;
 
-    pthread_mutex_init(&eventq->qlock, NULL);
+//---------------------------- Event Functions -------------------------------
+
+int allocate_args(Event *const event)
+{
+    switch(event->type)
+    {
+        case SPAWN:
+            event->args = malloc(sizeof(SpawnArgs));
+            break;
+
+        case MOVE:
+            event->args = malloc(sizeof(MoveArgs));
+            break;
+
+        case DAMAGE:
+            event->args = malloc(sizeof(DamageArgs));
+            break;
+
+        case END:
+            return 0;
+
+        case BROKEN:
+        default:
+            goto ErrorHandler;
+    }
+
+    if (!event->args)
+        goto ErrorHandler;
+
+    return 0;
+
+ErrorHandler:
+    return -1;
 }
 
 
-void submit(EventQueue *const eventq, const Event new_event)
+int parse_event(Event *const event, const char *const buffer)
 {
-    // TODO wrap around the array
+    event->type = MOVE;
+    int alloc_result = allocate_args(event);
 
-    pthread_mutex_lock(&eventq->qlock);
+    if (event->type == BROKEN || alloc_result == -1)
+        goto ErrorHandler;
 
-    eventq->events[++eventq->tail] = new_event;
+    return 0;
 
-    pthread_mutex_unlock(&eventq->qlock);
-}
-
-
-Event withdraw(EventQueue *const eventq)
-{
-    // TODO wrap around the array
-    
-    pthread_mutex_lock(&eventq->qlock);
-
-    Event event = eventq->events[eventq->head++];
-
-    pthread_mutex_unlock(&eventq->qlock);
-    return event;
-}
-
-
-bool empty(const EventQueue *const eventq)
-{
-    return eventq->head == eventq->tail;
+ErrorHandler:
+    return -1;
 }
 
 
@@ -52,6 +64,22 @@ void process_event(Event event, GameData *const game_data)
 {
     switch(event.type)
     {
+        case SPAWN:
+            if (!event.args)
+                break;
+                
+            SpawnArgs *spawn_args = (SpawnArgs *)event.args;
+            /* handle_spawn() */
+            break;
+
+        case DAMAGE:
+            if (!event.args)
+                break;
+            
+            DamageArgs *damage_args = (DamageArgs *)event.args;
+            /* handle_damage() */
+            break;
+
         case MOVE:
             if (!event.args)
                 break;
@@ -84,4 +112,62 @@ void handle_move(int obj_id, int x, int y, GameData *const game_data)
         game_data->x2 = x;
         game_data->y2 = y;
     }
+}
+
+
+//------------------------- Event Queue Functions ----------------------------
+
+void init_eventq(EventQueue *const eventq)
+{
+    eventq->head = NULL;
+    eventq->tail = NULL;
+
+    pthread_mutex_init(&eventq->qlock, NULL);
+}
+
+
+void submit(EventQueue *const eventq, const Event new_event)
+{
+    pthread_mutex_lock(&eventq->qlock);
+
+    EventNode *new_node = (EventNode *)malloc(sizeof(EventNode));
+    if (!new_node)
+        return;
+    new_node->event = new_event;
+    new_node->next = NULL;
+
+    // queue is empty
+    if (!eventq->head)
+    {
+        eventq->head = new_node;
+        eventq->tail = new_node;
+    }
+
+    else
+        eventq->tail->next = new_node;
+
+    eventq->tail = new_node;
+
+    pthread_mutex_unlock(&eventq->qlock);
+}
+
+
+Event withdraw(EventQueue *const eventq)
+{
+    pthread_mutex_lock(&eventq->qlock);
+
+    EventNode *node = eventq->head;
+    Event event = node->event;
+
+    eventq->head = eventq->head->next;
+    free(node);
+
+    pthread_mutex_unlock(&eventq->qlock);
+    return event;
+}
+
+
+bool empty(const EventQueue *const eventq)
+{
+    return !eventq->head;
 }
