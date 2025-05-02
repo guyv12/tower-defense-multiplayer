@@ -1,7 +1,7 @@
 #ifndef CLIENT_HANDLER_H
 #define CLIENT_HANDLER_H
 
-#include "client.h"
+#include "lobby.h"
 
 void *client_handler(void *arg);
 

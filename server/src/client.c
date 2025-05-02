@@ -1,5 +1,6 @@
 #include "client.h"
 #include "server.h"
+#include "lobby.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -15,19 +16,19 @@ void construct_client_tcp_socket(IP4Client *const client, int tcp_sfd, struct so
 }
 
 
-void construct_client_udp_address(IP4Client *const client, IP4Server *const server)
+void construct_client_udp_address(IP4Client *const client, IP4Lobby *const lobby)
 {
-    pthread_mutex_lock(&server->udp_socket_lock);
+    pthread_mutex_lock(&lobby->udp_lock);
 
     struct sockaddr_in client_addr;
     socklen_t addr_len = sizeof(client_addr);
 
-    int recv_len = recvfrom(server->udp_sfd, NULL, 0, 0, (struct sockaddr *)&client_addr, &addr_len);
+    int recv_len = recvfrom(&lobby->udp_sfd, NULL, 0, 0, (struct sockaddr *)&client_addr, &addr_len);
     client->udp_addr = client_addr;
 
-    client->server_udp_sfd = server->udp_sfd;
+    client->my_lobby = lobby;
 
-    pthread_mutex_unlock(&server->udp_socket_lock);
+    pthread_mutex_unlock(&lobby->udp_lock);
 }
 
 
@@ -37,7 +38,7 @@ void confirm_tcp_connection(IP4Client *const client)
 }
 
 
-void confirm_udp_connection(IP4Client *const client, IP4Server *const server)
+void confirm_udp_connection(IP4Client *const client)
 {
     /* send confirmation message of establishing UDP connection via TCP? */
     
@@ -51,7 +52,7 @@ void confirm_udp_connection(IP4Client *const client, IP4Server *const server)
 }
 
 
-IP4Client *new_IP4Client(IP4Server *const server, int tcp_sfd, struct sockaddr_in tcp_addr)
+IP4Client *new_IP4Client(IP4Lobby *const lobby, int tcp_sfd, struct sockaddr_in tcp_addr)
 {
     IP4Client *new_client = malloc(sizeof(IP4Client));
     if (!new_client)
@@ -62,10 +63,8 @@ IP4Client *new_IP4Client(IP4Server *const server, int tcp_sfd, struct sockaddr_i
     construct_client_tcp_socket(new_client, tcp_sfd, tcp_addr);
     confirm_tcp_connection(new_client);
 
-    construct_client_udp_address(new_client, server);
-    confirm_udp_connection(new_client, server);
-
-    new_client->event_queue = &server->event_queue;
+    construct_client_udp_address(new_client, lobby);
+    confirm_udp_connection(new_client);
 
     // signal to the program to attempt at freeing the pointer
     new_client->heap_alloc = true;

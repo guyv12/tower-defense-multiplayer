@@ -1,4 +1,5 @@
 #include "client_handler.h"
+#include "client.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -38,7 +39,7 @@ int submit_events(IP4Client *const client)
 		if (event.type == END)
 			break;
 
-		submit(client->event_queue, event);
+		submit(&client->my_lobby->event_queue, event);
 	}
 
 	return 0;
