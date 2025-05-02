@@ -2,117 +2,75 @@
 #define SERVER_H
 
 #include "socket_util.h"
+#include "eventq.h"
+#include "game_data.h"
 
-#include <stdlib.h>
 #include <stdbool.h>
+#include <pthread.h>
 
 #define PORT_NUMBER 2000
-#define IP_ANY NULL
-#define MAX_CLIENTS 10
-
+#define MAX_CLIENTS 2
 
 //----------------------------- Client Struct --------------------------------
 
-/* Structure to hold the info about the client's connection. When created on the stack manually set the heap_alloc arg to false. */
-typedef struct IP4ClientConnection IP4ClientConnection;
+typedef struct IP4Client IP4Client;
 
-struct IP4ClientConnection
+
+//----------------------------- Server Struct --------------------------------
+
+typedef struct IP4Server IP4Server;
+
+struct IP4Server
 {
-    int socket_fd;
-    struct sockaddr_in address;
+    /* Bool to track the server's work */
+    bool running;
 
-    int error;
-    bool accepted_successful;
+    /* TCP Socket File Descriptor */
+    int tcp_sfd;
+    /* TCP Socket IP Address */
+    struct sockaddr_in tcp_addr;
 
-    // to know whether to free the resource or not
-    bool heap_alloc;
+    /* UDP Socket File Descriptor */
+    int udp_sfd;
+    /* UDP Socket IP Address */
+    struct sockaddr_in udp_addr;
+
+    IP4Client *clients[MAX_CLIENTS];
+    EventQueue event_queue;
+
+    GameData game_data;
+
+    
+    pthread_t client_checker;
+    pthread_t event_handler;
+
+    pthread_mutex_t udp_socket_lock;
+    pthread_mutex_t clients_array_lock;
 };
 
 
-// typedef struct InI6SocketConnection InI6SocketConnection;
+//------------------------------- Functions ----------------------------------
 
-// struct InI4SocketConInI6SocketConnectionnection
-// {
-//     int socket_fd;
-//     struct sockaddr_in6 address;
+void construct_server_tcp_socket(IP4Server *const server);
 
-//     int error;
-//     bool accepted_successful;
-// };
+void construct_server_udp_socket(IP4Server *const server);
 
+void construct_client_array(IP4Server *const server);
 
-//--------------------------------- Server Struct --------------------------------
+void init_IP4Server(IP4Server *const server);
 
-typedef struct IP4SocketServer IP4SocketServer;
+void clear_server(IP4Server *const server);
 
-struct IP4SocketServer
-{
-    int socket_fd;
-    struct sockaddr_in address;
+void accept_connections(IP4Server *const server);
 
-    // perhaps change it to a hashmap some time in the future?
-    IP4ClientConnection *client_connections[MAX_CLIENTS];
-};
+void *check_clients(void *arg);
 
+void *handle_events(void *arg);
 
-// typedef struct I6SocketServer I6SocketServer;
+int add_new_client(IP4Server *const server, IP4Client *const client);
 
-// struct I6SocketServer
-// {
-//     int server_socket_fd;
-//     struct sockaddr_in6 *address;
-// };
+int tcp_broadcast(IP4Server *const server, const char *message);
 
-
-//----------------------------- Functions ----------------------------
-
-
-//---------------------------------- Server Connection ---------------------------------
-
-/* Constructs the socket file descriptor and IPv4 address. */
-void init_I4Server(IP4SocketServer *const server);
-
-/* Perform cleanup: close the server socket. */
-void free_server_resource(IP4SocketServer *const server);
-
-/* Find a free space in server's client_connections array, and assign the client connection to it.
-   Returns 0 on success, returns -1 on failure. */
-int add_new_client_connection(IP4ClientConnection *client_connections[], IP4ClientConnection *const client_connection);
-
-/* Find a corresponding entry in server's client_connections array, and assign NULL to it.
-   Returns 0 on success, returns -1 on failure. */
-int remove_client_connection(IP4ClientConnection *client_connections[], IP4ClientConnection *const client_connection);
-
-/* Bind the server to the created socket, and listen up to connection requests. */
-void start_accepting_connections(IP4SocketServer *const server);
-
-void tcp_broadcast();
-
-void udp_broadcast();
-
-/* Send a broadcast message to all the client's sockets. */
-void broadcast(const IP4SocketServer *const server, char message[]);
-
-
-//---------------------------------- Client Connection ---------------------------------
-
-/* Connect a new, dynamic, heap allocated client. User is responsible for freeing allocated struct. */
-IP4ClientConnection *accept_incoming_connection_d(IP4SocketServer *const server);
-
-/* Connect static, existing client struct. */
-void accept_incoming_connection_s(IP4SocketServer *const server, IP4ClientConnection *const client_connection);
-
-/* Perform cleanup: close the client's socket and if the client's connection struct was heap allocated, free it. */
-void free_client_resource(IP4ClientConnection *const client_connection);
-
-/* Create new heap allocated client connection, and delegate a thread to handle it's work. */
-int connect_and_execute_d(IP4SocketServer *const server);
-
-/* Modify existing client connection, and delegate a thread to handle it's work. */
-int connect_and_execute_s(IP4SocketServer *const server, IP4ClientConnection *const client_connection);
-
-void *client_handler(void *arg);
-
-int recv_print(const int client_socket_fd);
+int udp_broadcast(IP4Server *const server, const char *message);
 
 #endif

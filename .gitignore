@@ -1,6 +1,9 @@
 client/.vscode/
 client/target/
+
 server/.vscode/
 server/target/
-lib/.vscode/
-lib/target/
+
+python-client/.vscode
+python-client/__pycache__
+python-client/venv

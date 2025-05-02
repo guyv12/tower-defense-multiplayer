@@ -1,5 +1,5 @@
-#ifndef CLIENT_H
-#define CLIENT_H
+#ifndef GAME_CLIENT_H
+#define GAME_CLIENT_H
 
 #include "socket_util.h"
 

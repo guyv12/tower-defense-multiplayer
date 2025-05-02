@@ -1,4 +1,4 @@
-#include "client.h"
+#include "game_client.h"
 
 
 int main(int argc , char *argv[])
