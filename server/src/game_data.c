@@ -1,6 +1,8 @@
 #include "game_data.h"
 
 #include <stdio.h>
+#include <string.h>
+#include <arpa/inet.h>
 
 char *serialize_game_object(const GameObject *const game_obj)
 {

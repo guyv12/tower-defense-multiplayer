@@ -40,7 +40,8 @@ void init_IP4Server(IP4Server *const server)
 	
 	construct_server_tcp_socket(server);
 	init_lobbies(server);
-
+	return;
+	
 ErrorHandler:
 	perror("Error in init_IP4Server\n");
 }
@@ -67,7 +68,7 @@ void accept_connections(IP4Server *const server)
 		int client_sfd = accept(server->tcp_sfd, (struct sockaddr *)&client_addr, (socklen_t *)&client_addr_size);
 		
 		//FIXME I AM BEGGING
-		IP4Client *client = new_IP4Client(server, client_sfd, client_addr);
+		IP4Client *client = new_IP4Client(server->lobbies[0], client_sfd, client_addr);
 		int add_client_result = add_new_client(server->lobbies[0], client);
 		switch(add_client_result)
 		{

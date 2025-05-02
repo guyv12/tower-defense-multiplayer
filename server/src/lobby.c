@@ -2,6 +2,10 @@
 #include "server.h"
 #include "client.h"
 
+#include <string.h>
+#include <assert.h>
+#include <unistd.h>
+
 void init_clients_array(IP4Lobby *const lobby)
 {
     for (int i = 0; i < MAX_CLIENTS; i++)
@@ -45,8 +49,8 @@ void clear_lobby(IP4Lobby *const lobby)
 {
     lobby->open = false;
 
-    pthread_join(&lobby->minor_event_handler, NULL);
-    pthread_join(&lobby->major_event_handler, NULL);
+    pthread_join(lobby->minor_event_handler, NULL);
+    pthread_join(lobby->major_event_handler, NULL);
 
     // Close all client connections
 	tcp_broadcast(lobby, NULL);

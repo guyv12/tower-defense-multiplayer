@@ -1,6 +1,7 @@
 #ifndef LOBBY_H
 #define LOBBY_H
 
+#include "socket_util.h"
 #include "eventq.h"
 #include "game_data.h"
 
@@ -73,6 +74,12 @@ void launch_lobby(IP4Lobby *const lobby);
    returns 1 on success, and lobby ready to launch, returns -1 on failure*/
 int add_new_client(IP4Lobby *const lobby, IP4Client *const client);
 
+
+//------- Lobby Threads --------
+
+void *handle_minor_events(void *arg);
+
+void *handle_major_events(void *arg);
 
 //------ Lobby Broadcasts ------
 
