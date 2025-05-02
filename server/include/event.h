@@ -10,8 +10,8 @@ typedef enum EVENT_TYPE EVENT_TYPE;
 enum EVENT_TYPE
 {
     SPAWN,
-    MOVE,
     DAMAGE,
+    MOVE,
 
     END,
     BROKEN
@@ -36,6 +36,8 @@ typedef struct SpawnArgs SpawnArgs;
 struct SpawnArgs
 {
     int obj_id;
+
+    int hp;
     int x;
     int y;
 };
@@ -46,6 +48,7 @@ typedef struct MoveArgs MoveArgs;
 struct MoveArgs
 {
     int obj_id;
+    
     int x;
     int y;
 };
@@ -72,10 +75,10 @@ void clear_event(Event event);
 
 void process_event(Event event, GameData *const game_data);
 
-void handle_spawn(int obj_id, GameData *const game_data);
+void handle_spawn(SpawnArgs *args, GameData *const game_data);
 
-void handle_damage(int obj_id, GameData *const game_data);
+void handle_damage(DamageArgs *args, GameData *const game_data);
 
-void handle_move(int obj_id, GameData *const game_data);
+void handle_move(MoveArgs *args, GameData *const game_data);
 
 #endif

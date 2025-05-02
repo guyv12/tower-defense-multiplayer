@@ -33,7 +33,17 @@ class Connection:
             raise ConnectionError(f"[TCP] Unexpected response: {response}")
         print('[UDP] Received OK from server')
 
+
+    def send_spawn(self, obj_id: int, x: int, y: int, hp: int):
+        payload = bytes(['S',obj_id, x, y, hp])
+        self.tcp_socket.send(payload)
     
+
     def send_movement(self, obj_id: int, x: int, y: int):
-        payload = bytes([obj_id, x, y])
+        payload = bytes(['M', obj_id, x, y])
+        self.udp_socket.sendto(payload, (self.HOST, self.PORT))
+
+    
+    def send_damage(self, attacker_id, attacked_id, value):
+        payload = bytes(['D', attacker_id, attacked_id, value])
         self.tcp_socket.send(payload)

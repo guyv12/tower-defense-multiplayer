@@ -2,9 +2,11 @@ from game import *
 
 
 def main() -> None:
-    game = Game()
+    game = MultiGame()
+    #game.run()
 
-    game.run()
+    while True:
+        continue
 
 
 if __name__ == '__main__':

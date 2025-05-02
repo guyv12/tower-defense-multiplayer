@@ -34,8 +34,10 @@ struct IP4Client
     /* UDP Socket IP Address */
     struct sockaddr_in udp_addr;
 
+    /* Pointer to the client's lobby */
     IP4Lobby *my_lobby;
 
+    /* Flag to signal, that the struct was dynamically allocated */
     bool heap_alloc;
 };
 
@@ -50,6 +52,7 @@ void confirm_tcp_connection(IP4Client *const client);
 
 void confirm_udp_connection(IP4Client *const client);
 
+/* Allocates memory for IP4Client struct, and construct's its fields. */
 IP4Client *new_IP4Client(IP4Lobby *const lobby, int tcp_sfd, struct sockaddr_in tcp_addr);
 
 void clear_client(IP4Client *const client);

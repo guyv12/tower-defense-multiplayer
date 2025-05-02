@@ -95,6 +95,26 @@ void remove_game_obj(GameVector *const vec, int obj_id)
 }
 
 
+GameObject *get_game_obj(GameVector *const vec, int obj_id)
+{
+    pthread_mutex_lock(&vec->vlock);
+
+    for (size_t i = 0; i < vec->size; i++)
+    {
+        GameObject *obj = vec->data[i];
+
+        if (obj->id == obj_id)
+        {
+            pthread_mutex_unlock(&vec->vlock);
+            return obj;
+        }
+    }
+
+    pthread_mutex_unlock(&vec->vlock);
+    return NULL;
+}
+
+
 void init_game_data(GameData *const game_data)
 {
    init_vect(&game_data->objects);
@@ -123,5 +143,3 @@ char *serialize_game_data(const GameData *const game_data)
 
     return buffer;
 }
-
-

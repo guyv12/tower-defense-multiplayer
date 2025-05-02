@@ -45,6 +45,7 @@ void push_back(GameVector *const vec, GameObject *new_object);
 
 void remove_game_obj(GameVector *const vec, int obj_id);
 
+GameObject *get_game_obj(GameVector *const vec, int obj_id);
 
 //--------------------------- Game Data Struct -------------------------------
 

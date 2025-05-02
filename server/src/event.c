@@ -1,6 +1,7 @@
 #include "event.h"
 
 #include <stdlib.h>
+#include <math.h>
 
 //---------------------------- Event Functions -------------------------------
 
@@ -61,55 +62,72 @@ void clear_event(Event event)
 
 void process_event(Event event, GameData *const game_data)
 {
+    if (!event.args)
+        event.type = BROKEN;
+
     switch(event.type)
     {
         case SPAWN:
-            if (!event.args)
-                break;
-                
             SpawnArgs *spawn_args = (SpawnArgs *)event.args;
-            /* handle_spawn() */
+            handle_spawn(spawn_args, game_data);
             break;
 
         case DAMAGE:
-            if (!event.args)
-                break;
-            
             DamageArgs *damage_args = (DamageArgs *)event.args;
-            /* handle_damage() */
+            handle_damage(damage_args, game_data);
             break;
 
         case MOVE:
-            if (!event.args)
-                break;
-                
             MoveArgs *move_args = (MoveArgs *)event.args;
-            handle_move(move_args->obj_id, game_data);
+            handle_move(move_args, game_data);
             break;
 
         case END:
             /* handle disconnection */
             break;
+
+        case BROKEN:
+            break;
     }
 
-    // proper free of the event
+    // proper free of the event args
     clear_event(event);
 }
 
 
-void handle_spawn(int obj_id, GameData *const game_data)
+void handle_spawn(SpawnArgs *args, GameData *const game_data)
 {
+    GameObject *new_object = malloc(sizeof(GameObject));
 
+    new_object->id = args->obj_id;
+    new_object->hp = args->hp;
+    new_object->x = args->x;
+    new_object->y = args->y;
+
+    push_back(&game_data->objects, new_object);
 }
 
 
-void handle_damage(int obj_id, GameData *const game_data)
+void handle_damage(DamageArgs *args, GameData *const game_data)
 {
+    GameObject *damaged_object = get_game_obj(&game_data->objects, args->attacked_obj_id),
+               *attacker_object = get_game_obj(&game_data->objects, args->attacker_obj_id);
+    
+    /* TEST CORRECTNESS */
 
+    damaged_object->hp = (damaged_object->hp > args->dmg_val) ? damaged_object->hp - args->dmg_val : 0;
+
+    if (damaged_object->hp == 0)
+        remove_game_obj(&game_data->objects, damaged_object->id);
 }
 
 
-void handle_move(int obj_id, GameData *const game_data)
+void handle_move(MoveArgs *args, GameData *const game_data)
 {
+    GameObject *moved_object = get_game_obj(&game_data->objects, args->obj_id);
 
+    /* TEST CORRECTNESS */
+
+    moved_object->x = args->x;
+    moved_object->y = args->y;
 }
