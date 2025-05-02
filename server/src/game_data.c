@@ -33,6 +33,8 @@ void init_vect(GameVector *const vec)
 
     vec->capacity = 4;
     vec->data = malloc(vec->capacity * sizeof(GameObject *));
+
+    pthread_mutex_init(&vec->vlock, NULL);
 }
 
 
@@ -42,11 +44,15 @@ void free_vect(GameVector *const vec)
         free(vec->data[i]);
         
     free(vec->data);
+
+    pthread_mutex_destroy(&vec->vlock);
 }
 
 
 void push_back(GameVector *const vec, GameObject *data)
 {
+    pthread_mutex_lock(&vec->vlock);
+
     if (vec->size == vec->capacity) 
     {
         vec->capacity *= 2;
@@ -54,11 +60,15 @@ void push_back(GameVector *const vec, GameObject *data)
     }
 
     vec->data[vec->size++] = data;
+
+    pthread_mutex_unlock(&vec->vlock);
 }
 
 
 void remove_game_obj(GameVector *const vec, int obj_id)
 {
+    pthread_mutex_lock(&vec->vlock);
+
     for (size_t i = 0; i < vec->size; i++)
     {
         GameObject *obj = vec->data[i];
@@ -73,9 +83,13 @@ void remove_game_obj(GameVector *const vec, int obj_id)
             memmove(dst, src, bytes_to_move);
     
             vec->size--;
+
+            pthread_mutex_unlock(&vec->vlock);
             return;
         }
     }
+
+    pthread_mutex_unlock(&vec->vlock);
 }
 
 

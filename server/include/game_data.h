@@ -3,6 +3,7 @@
 
 #include <stdlib.h>
 #include <stdint.h>
+#include <pthread.h>
 
 //-------------------------- Game Object Struct ------------------------------
 
@@ -33,6 +34,8 @@ struct GameVector
 
     size_t capacity;
     GameObject **data;
+
+    pthread_mutex_t vlock;
 };
 
 

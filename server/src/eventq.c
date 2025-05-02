@@ -98,6 +98,18 @@ void process_event(Event event, GameData *const game_data)
 }
 
 
+void handle_spawn(int obj_id, GameData *const game_data)
+{
+
+}
+
+
+void handle_damage(int obj_id, GameData *const game_data)
+{
+
+}
+
+
 void handle_move(int obj_id, GameData *const game_data)
 {
 
