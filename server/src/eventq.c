@@ -85,7 +85,7 @@ void process_event(Event event, GameData *const game_data)
                 break;
                 
             MoveArgs *move_args = (MoveArgs *)event.args;
-            handle_move(move_args->obj_id, move_args->x, move_args->y, game_data);
+            handle_move(move_args->obj_id, game_data);
             break;
 
         case END:
@@ -98,20 +98,9 @@ void process_event(Event event, GameData *const game_data)
 }
 
 
-void handle_move(int obj_id, int x, int y, GameData *const game_data)
+void handle_move(int obj_id, GameData *const game_data)
 {
-    // todo kurwa cos zeby to skurwysynstwo dzialalo ni
-    if (obj_id = 1)
-    {
-        game_data->x1 = x;
-        game_data->y1 = y;
-    }
 
-    else
-    {
-        game_data->x2 = x;
-        game_data->y2 = y;
-    }
 }
 
 

@@ -36,11 +36,10 @@ struct IP4Server
     struct sockaddr_in udp_addr;
 
     IP4Client *clients[MAX_CLIENTS];
-    EventQueue event_queue;
 
+    EventQueue event_queue;
     GameData game_data;
 
-    
     pthread_t minor_event_handler;
     pthread_t major_event_handler;
 

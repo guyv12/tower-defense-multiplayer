@@ -144,7 +144,11 @@ void *handle_major_events(void *arg)
 		while (!empty(&server->event_queue))
 		{
 			process_event(withdraw(&server->event_queue), &server->game_data);
-			tcp_broadcast(server, serialize_game_data(&server->game_data));
+
+			char *game_data = serialize_game_data(&server->game_data);
+			tcp_broadcast(server, game_data);
+
+			free(game_data);
 		}
 	}
 

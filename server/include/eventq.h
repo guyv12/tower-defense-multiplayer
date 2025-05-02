@@ -98,7 +98,7 @@ void clear_event(Event event);
 
 void process_event(Event event, GameData *const game_data);
 
-void handle_move(int obj_id, int x, int y, GameData *const game_data);
+void handle_move(int obj_id, GameData *const game_data);
 
 
 //------------------------- Event Queue Functions ----------------------------

@@ -2,40 +2,45 @@
 #define GAME_DATA_H
 
 #include <stdlib.h>
+#include <stdint.h>
 
-//----------------------------- Vector Struct --------------------------------
+//-------------------------- Game Object Struct ------------------------------
 
 typedef struct GameObject GameObject;
 
 struct GameObject
 {
-    int id;
+    // only for server's internal use
     int owner_id;
+
+    uint32_t id;
     
-    void *components;
+    uint16_t hp;
+    int32_t x;
+    int32_t y;
 };
 
 
+char *serialize_game_object(const GameObject *const game_obj);
+
 //----------------------------- Vector Struct --------------------------------
 
-typedef struct Vector Vector;
+typedef struct GameVector GameVector;
 
-struct Vector
+struct GameVector
 {
     size_t size;    
 
     size_t capacity;
-    void *data;
-
-    size_t elem_size;
+    GameObject **data;
 };
 
 
-void init_vect(Vector *const vec, size_t elem_size);
+void init_vect(GameVector *const vec);
 
-void push_back(Vector *const vec, void *data);
+void push_back(GameVector *const vec, GameObject *new_object);
 
-void remove_game_obj(Vector *const vec, int obj_id);
+void remove_game_obj(GameVector *const vec, int obj_id);
 
 
 //--------------------------- Game Data Struct -------------------------------
@@ -44,7 +49,7 @@ typedef struct GameData GameData;
 
 struct GameData
 {
-    Vector objects;
+    GameVector objects;
 };
 
 
