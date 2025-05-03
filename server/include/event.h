@@ -43,17 +43,6 @@ struct SpawnArgs
 };
 
 
-typedef struct MoveArgs MoveArgs;
-
-struct MoveArgs
-{
-    int obj_id;
-    
-    int x;
-    int y;
-};
-
-
 typedef struct DamageArgs DamageArgs;
 
 struct DamageArgs
@@ -62,6 +51,17 @@ struct DamageArgs
     int attacked_obj_id;
 
     int dmg_val;
+};
+
+
+typedef struct MoveArgs MoveArgs;
+
+struct MoveArgs
+{
+    int obj_id;
+    
+    int x;
+    int y;
 };
 
 

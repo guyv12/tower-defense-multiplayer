@@ -39,6 +39,7 @@ struct IP4Lobby
     /* Boolean, Condition and Lock to keep track if sufficient clients are connected - if the game has started */
     bool lobby_ready;
     pthread_cond_t lobby_created;
+    /* Lock to for the entire lobby struct to prevent it from being accessed */
     pthread_mutex_t lobby_lock;
 
     IP4Client *clients[MAX_CLIENTS];

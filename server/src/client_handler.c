@@ -8,9 +8,20 @@
 void *client_handler(void *arg)
 {
     IP4Client *client = (IP4Client *)arg;
-	
-    printf(">> client thread started for fd: %d\n", client->tcp_sfd);
+
+
+    printf(">> client thread fd: %d has started and is awaiting lobby creation\n", client->tcp_sfd);
+	pthread_mutex_lock(&client->my_lobby->lobby_lock);
+
+    while (!&client->my_lobby->lobby_ready)
+        pthread_cond_wait(&client->my_lobby->lobby_created, &client->my_lobby->lobby_lock);
+
+    pthread_mutex_unlock(&client->my_lobby->lobby_lock); 
+
+
+	printf(">> client thread fd: %d starts its work\n", client->tcp_sfd);
 	submit_events(client);
+	
 
 	printf(">> client thread ended for fd: %d\n", client->tcp_sfd);
     clear_client(client);

@@ -9,7 +9,7 @@ class MultiGame:
 
     def __init__(self):
         self.connection = Connection()
-        #self.game = WsadSquare()
+        self.game = WsadSquare()
 
         # <<< START TCP AND UDP LISTEN THREAD >>>
         self.tcp_thread = threading.Thread(target=self.listen_tcp, daemon=True)

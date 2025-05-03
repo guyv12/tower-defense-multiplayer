@@ -1,7 +1,6 @@
 #include "event.h"
 
 #include <stdlib.h>
-#include <math.h>
 
 //---------------------------- Event Functions -------------------------------
 
@@ -13,12 +12,12 @@ int allocate_args(Event *const event)
             event->args = malloc(sizeof(SpawnArgs));
             break;
 
-        case MOVE:
-            event->args = malloc(sizeof(MoveArgs));
-            break;
-
         case DAMAGE:
             event->args = malloc(sizeof(DamageArgs));
+            break;
+
+        case MOVE:
+            event->args = malloc(sizeof(MoveArgs));
             break;
 
         case END:
