@@ -134,7 +134,7 @@ int init_accepted_connection(IP4Server *const server,  IP4Client **client, int c
 			return -1;
 
 		case 0:
-			return 0;;
+			return 0;
 
 		case 1:
 			launch_lobby(server->lobbies[0]);

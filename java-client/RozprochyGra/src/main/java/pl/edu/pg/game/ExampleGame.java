@@ -33,8 +33,10 @@ public class ExampleGame extends JPanel implements KeyListener {
         this.gameObjects.put(id, new ExampleGameObject(id, 50, 50, 100, color));
 
         try {
-            this.gameConnection = new GameConnection("localhost", 2000, this);
-            gameConnection.launchGameConnection();
+            this.gameConnection = new GameConnection("localhost", 2000);
+            gameConnection.launchGameConnection(this);
+            // TO CHANGE
+            gameConnection.sendSpawn(1, 100, 50 ,50);
         } catch (Exception e) {
             System.err.println("Error: " + e);
         }

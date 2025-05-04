@@ -5,10 +5,7 @@ import pl.edu.pg.game.ExampleGame;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.net.DatagramSocket;
-import java.net.DatagramPacket;
-import java.net.InetAddress;
-import java.net.Socket;
+import java.net.*;
 
 
 public class GameConnection {
@@ -19,27 +16,21 @@ public class GameConnection {
 
     /* My data */
     private final Socket tcpSocket;
-    private final InputStream tcpIn;
-    private final OutputStream tcpOut;
+    private InputStream tcpIn;
+    private OutputStream tcpOut;
 
     private final DatagramSocket udpSocket;
 
-    private final Thread tcpThread;
-    private final Thread udpThread;
+    private Thread tcpThread;
+    private Thread udpThread;
 
 
-    public GameConnection(String host, int port, ExampleGame game) throws Exception {
+    public GameConnection(String host, int port) throws Exception {
         this.serverHost = InetAddress.getByName(host);
         this.serverPort = port;
 
-        this.tcpSocket = new Socket(host, port);
-        this.tcpIn = tcpSocket.getInputStream();
-        this.tcpOut = tcpSocket.getOutputStream();
-
+        this.tcpSocket = new Socket();
         this.udpSocket = new DatagramSocket();
-
-        this.tcpThread = new Thread(new TcpListener(tcpSocket, tcpIn, game));
-        this.udpThread = new Thread(new UdpListener(udpSocket, game));
     }
 
 
@@ -55,10 +46,17 @@ public class GameConnection {
     }
 
 
-    public void launchGameConnection() throws Exception {
+    public void launchGameConnection(ExampleGame game) throws Exception {
+        this.tcpSocket.connect(new InetSocketAddress(serverHost, serverPort));
+        this.tcpIn = tcpSocket.getInputStream();
+        this.tcpOut = tcpSocket.getOutputStream();
         connectTcpToServer();
+
+        this.udpSocket.connect(new InetSocketAddress(InetAddress.getByName("172.17.204.123"), serverPort));
         connectUdpToServer();
 
+        this.tcpThread = new Thread(new TcpListener(tcpSocket, tcpIn, game));
+        this.udpThread = new Thread(new UdpListener(udpSocket, game));
         this.tcpThread.start();
         this.udpThread.start();
     }
@@ -66,8 +64,8 @@ public class GameConnection {
 
     public void connectTcpToServer() throws Exception {
         /* get TCP_OK confirmation from the server */
-        byte[] response;
-        response = tcpIn.readAllBytes();
+        byte[] response = getConfirmationResponse();
+
         if (!new String(response).equals("TCP_OK\0"))
             throw new Exception("invalid server response: " + new String(response));
 
@@ -76,19 +74,34 @@ public class GameConnection {
 
 
     public void connectUdpToServer() throws Exception {
-        udpSocket.connect(serverHost, serverPort);
-
         /* get UDP_OK confirmation from the server */
         byte[] okUdpMsg = new byte[]{'O','K'};
-        DatagramPacket connInitializer = new DatagramPacket(okUdpMsg, okUdpMsg.length, serverHost, serverPort);
+        DatagramPacket connInitializer = new DatagramPacket(okUdpMsg, okUdpMsg.length);
         udpSocket.send(connInitializer);
+        System.out.println("sent UDP init");
 
-        byte[] response;
-        response = tcpIn.readAllBytes();
+        byte[] response = getConfirmationResponse();
+
         if (!new String(response).equals("UDP_OK\0"))
             throw new Exception("invalid server response: " + new String(response));
 
         System.out.println("UDP received OK");
+    }
+
+
+    public byte[] getConfirmationResponse() throws IOException {
+        byte[] response = new byte[7];
+        int totalRead = 0;
+
+        while (totalRead < 7) {
+            int bytesRead = tcpIn.read(response, totalRead, 7 - totalRead);
+            if (bytesRead == -1)
+                throw new IOException("Unexpected end of stream");
+
+            totalRead += bytesRead;
+        }
+
+        return response;
     }
 
 

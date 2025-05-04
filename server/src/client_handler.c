@@ -13,7 +13,7 @@ void *client_handler(void *arg)
     printf(">> client thread fd: %d has started and is awaiting lobby creation\n", client->tcp_sfd);
 	pthread_mutex_lock(&client->my_lobby->lobby_lock);
 
-    while (!&client->my_lobby->lobby_ready)
+    while (!client->my_lobby->lobby_ready)
         pthread_cond_wait(&client->my_lobby->lobby_created, &client->my_lobby->lobby_lock);
 
     pthread_mutex_unlock(&client->my_lobby->lobby_lock); 

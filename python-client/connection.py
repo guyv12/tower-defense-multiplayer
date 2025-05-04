@@ -24,7 +24,7 @@ class Connection:
         self.udp_socket.bind(('', 0))
 
         # send initializer udp packet to the server
-        self.udp_socket.sendto(b"OK", (self.HOST, self.PORT))
+        self.udp_socket.sendto(b"OKP", (self.HOST, self.PORT))
         print('[UDP] Sent initial OK to server')
 
         # wait for udp's tcp connection-established-confirmation

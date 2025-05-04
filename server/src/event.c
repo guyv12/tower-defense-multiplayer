@@ -4,6 +4,35 @@
 
 //---------------------------- Event Functions -------------------------------
 
+void get_type(Event *const event, const char *const buffer)
+{
+    if (!buffer)
+    {
+        event->type = BROKEN;
+        return;
+    }
+
+
+    switch(buffer[0])
+    {
+        case 'S':
+            event->type = SPAWN;
+            break;
+
+        case 'D':
+            event->type = DAMAGE;
+            break;
+
+        case 'M':
+            event->type = MOVE;
+            break;
+
+        default:
+            event->type = BROKEN;
+    }
+}
+
+
 int allocate_args(Event *const event)
 {
     switch(event->type)
@@ -38,12 +67,58 @@ ErrorHandler:
 }
 
 
+int init_args(Event *const event, const char *const buffer)
+{
+    if (event->type == BROKEN)
+        goto ErrorHandler;
+
+    char *values = (buffer + 1);
+
+    switch(event->type)
+    {
+        case SPAWN:
+            SpawnArgs *spawn_args = (SpawnArgs *)event->args;
+            spawn_args->obj_id = values[0];
+            spawn_args->hp = values[1];
+            spawn_args->x = values[2];
+            spawn_args->y = values[3];
+            break;
+
+        case DAMAGE:
+            DamageArgs *damage_args = (DamageArgs *)event->args;
+            damage_args->attacker_obj_id = values[0];
+            damage_args->attacked_obj_id = values[1];
+            damage_args->dmg_val = values[2];
+            break;
+
+        case MOVE:
+            MoveArgs *move_args = (MoveArgs *)event->args;
+            move_args->obj_id = values[0];
+            move_args->x = values[1];
+            move_args->y = values[2];
+            break;
+
+        case END:
+            return 0;
+
+        default:
+            goto ErrorHandler;
+    }
+
+    return 0;
+
+ErrorHandler:
+    return -1;
+}
+
+
 int parse_event(Event *const event, const char *const buffer)
 {
-    event->type = MOVE;
+    get_type(event, buffer);
     int alloc_result = allocate_args(event);
+    int init_result = init_args(event, buffer);
 
-    if (event->type == BROKEN || alloc_result == -1)
+    if (event->type == BROKEN || alloc_result == -1 || init_result == -1)
         goto ErrorHandler;
 
     return 0;

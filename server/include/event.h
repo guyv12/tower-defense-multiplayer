@@ -35,11 +35,11 @@ typedef struct SpawnArgs SpawnArgs;
 
 struct SpawnArgs
 {
-    int obj_id;
+    uint32_t obj_id;
 
-    int hp;
-    int x;
-    int y;
+    uint16_t hp;
+    int32_t x;
+    int32_t y;
 };
 
 
@@ -47,10 +47,10 @@ typedef struct DamageArgs DamageArgs;
 
 struct DamageArgs
 {
-    int attacker_obj_id;
-    int attacked_obj_id;
+    uint32_t attacker_obj_id;
+    uint16_t attacked_obj_id;
 
-    int dmg_val;
+    uint16_t dmg_val;
 };
 
 
@@ -58,14 +58,16 @@ typedef struct MoveArgs MoveArgs;
 
 struct MoveArgs
 {
-    int obj_id;
+    uint32_t obj_id;
     
-    int x;
-    int y;
+    int32_t x;
+    int32_t y;
 };
 
 
 //---------------------------- Event Functions -------------------------------
+
+void get_type(Event *const event, const char *const buffer);
 
 int allocate_args(Event *const event);
 
