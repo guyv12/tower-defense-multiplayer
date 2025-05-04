@@ -1,6 +1,8 @@
 #include "event.h"
 
 #include <stdlib.h>
+#include <string.h>
+#include <arpa/inet.h>
 
 //---------------------------- Event Functions -------------------------------
 
@@ -67,35 +69,77 @@ ErrorHandler:
 }
 
 
+void init_spawn_args(SpawnArgs *spawn_args, const char *const buffer)
+{
+    int32_t tmp32;
+    uint32_t tmpu32;
+    int16_t tmp16;
+
+    memcpy(&tmpu32, &buffer[1], sizeof(uint32_t));
+    spawn_args->obj_id = ntohl(tmpu32);
+
+    memcpy(&tmp16, &buffer[5], sizeof(int16_t));
+    spawn_args->hp = ntohs(tmp16);
+
+    memcpy(&tmp32, &buffer[7], sizeof(int32_t));
+    spawn_args->x = ntohl(tmp32);
+    memcpy(&tmp32, &buffer[11], sizeof(int32_t));
+    spawn_args->y = ntohl(tmp32);
+}
+
+
+void init_damage_args(DamageArgs *damage_args, const char *const buffer)
+{
+    uint32_t tmpu32;
+    int16_t tmp16;
+
+    memcpy(&tmpu32, &buffer[1], sizeof(uint32_t));
+    damage_args->attacker_obj_id = ntohl(tmpu32);
+
+    memcpy(&tmpu32, &buffer[5], sizeof(uint32_t));
+    damage_args->attacked_obj_id = ntohl(tmpu32);
+
+    memcpy(&tmp16, &buffer[9], sizeof(int16_t));
+    damage_args->dmg_val = ntohs(tmp16);
+}
+
+
+void init_move_args(MoveArgs *move_args, const char *const buffer)
+{
+    int32_t tmp32;
+    uint32_t tmpu32;
+
+    memcpy(&tmpu32, &buffer[1], sizeof(uint32_t));
+    move_args->obj_id = ntohl(tmpu32);
+
+    memcpy(&tmp32, &buffer[5], sizeof(int32_t));
+    move_args->x = ntohl(tmp32);
+    memcpy(&tmp32, &buffer[9], sizeof(int32_t));
+    move_args->y = ntohl(tmp32);
+}
+
+
 int init_args(Event *const event, const char *const buffer)
 {
     if (event->type == BROKEN)
         goto ErrorHandler;
-
-    char *values = (buffer + 1);
-
+        
+        
     switch(event->type)
     {
         case SPAWN:
             SpawnArgs *spawn_args = (SpawnArgs *)event->args;
-            spawn_args->obj_id = values[0];
-            spawn_args->hp = values[1];
-            spawn_args->x = values[2];
-            spawn_args->y = values[3];
+            init_spawn_args(spawn_args, buffer);
             break;
 
         case DAMAGE:
             DamageArgs *damage_args = (DamageArgs *)event->args;
-            damage_args->attacker_obj_id = values[0];
-            damage_args->attacked_obj_id = values[1];
-            damage_args->dmg_val = values[2];
+            init_damage_args(damage_args, buffer);
             break;
 
         case MOVE:
             MoveArgs *move_args = (MoveArgs *)event->args;
-            move_args->obj_id = values[0];
-            move_args->x = values[1];
-            move_args->y = values[2];
+            init_move_args(move_args, buffer);
             break;
 
         case END:

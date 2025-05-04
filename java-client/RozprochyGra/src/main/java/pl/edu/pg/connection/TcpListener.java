@@ -3,11 +3,14 @@ package pl.edu.pg.connection;
 import pl.edu.pg.game.ExampleGame;
 import pl.edu.pg.game.ExampleGameObject;
 
+import java.io.BufferedInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.Socket;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.util.Arrays;
 
 public class TcpListener implements Runnable {
 
@@ -24,25 +27,43 @@ public class TcpListener implements Runnable {
 
 
     @Override
-    public void run() {
+public void run() {
+    try {
+        final int objSize = 14;
+        BufferedInputStream bin = new BufferedInputStream(in);
+        ByteArrayOutputStream messageBuffer = new ByteArrayOutputStream();
 
-        while (true) {
+        byte[] tmp = new byte[1024];
+        int read;
 
-            try {
-                byte[] dataRead = in.readAllBytes();
-                parseIncomingData(dataRead);
+        while ((read = bin.read(tmp)) != -1) {
+            messageBuffer.write(tmp, 0, read);
+            byte[] fullData = messageBuffer.toByteArray();
 
-            } catch (IOException e) {
-                throw new RuntimeException(e);
+            int offset = 0;
+            while (fullData.length - offset >= objSize) {
+                byte[] singleObj = Arrays.copyOfRange(fullData, offset, offset + objSize);
+                parseIncomingData(singleObj);
+                offset += objSize;
+            }
+
+            // Keep leftover bytes
+            messageBuffer.reset();
+            if (offset < fullData.length) {
+                messageBuffer.write(fullData, offset, fullData.length - offset);
             }
         }
+    } catch (IOException e) {
+        throw new RuntimeException(e);
     }
+}
+
 
 
     public void parseIncomingData(byte[] data) {
         int objSize = 14;
         ByteBuffer buffer = ByteBuffer.wrap(data);
-        buffer.order(ByteOrder.BIG_ENDIAN); // because of htonl/htons
+        buffer.order(ByteOrder.BIG_ENDIAN); // because of the network layer
 
         while (buffer.remaining() >= objSize) {
             int id = buffer.getInt();

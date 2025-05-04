@@ -71,6 +71,14 @@ void get_type(Event *const event, const char *const buffer);
 
 int allocate_args(Event *const event);
 
+void init_spawn_args(SpawnArgs *spawn_args, const char *const buffer);
+
+void init_damage_args(DamageArgs *damage_args, const char *const buffer);
+
+void init_move_args(MoveArgs *move_args, const char *const buffer);
+
+int init_args(Event *const event, const char *const buffer);
+
 int parse_event(Event *const event, const char *const buffer);
 
 void clear_event(Event event);

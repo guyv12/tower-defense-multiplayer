@@ -6,6 +6,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.*;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 
 
 public class GameConnection {
@@ -105,28 +107,54 @@ public class GameConnection {
     }
 
 
-    public void sendSpawn(int objId, int hp, int x, int y) throws IOException {
-        byte[] data = new byte[]{'S', (byte)objId, (byte)hp, (byte)x, (byte)y};
+    public void sendSpawn(int objId, short hp, int x, int y) throws IOException {
+        ByteBuffer buffer = ByteBuffer.allocate(15); // 1 + 4 + 2 + 4 + 4 = 15 bytes
+        buffer.order(ByteOrder.BIG_ENDIAN);
 
-        tcpOut.write(data);
+        buffer.put((byte)'S');
+        buffer.putInt(objId);
+        buffer.putShort(hp);
+        buffer.putInt(x);
+        buffer.putInt(y);
+
+        tcpOut.write(buffer.array());
     }
 
-    public void sendDamage(int attackerId, int attackedId, int dmgVal) throws IOException {
-        byte[] data = new byte[]{'D', (byte)attackerId, (byte)attackedId, (byte)dmgVal};
+    public void sendDamage(int attackerId, int attackedId, short dmgVal) throws IOException {
+        ByteBuffer buffer = ByteBuffer.allocate(11); // 1 + 4 + 4 + 2 = 11 bytes
+        buffer.order(ByteOrder.BIG_ENDIAN);
 
-        tcpOut.write(data);
+        buffer.put((byte)'D');
+        buffer.putInt(attackerId);
+        buffer.putInt(attackedId);
+        buffer.putShort(dmgVal);
+
+        tcpOut.write(buffer.array());
     }
 
     public void sendMove(int objId, int x, int y) throws IOException {
-       byte[] data = new byte[]{'M', (byte)objId, (byte)x, (byte)y};
-       DatagramPacket packet = new DatagramPacket(data, data.length);
+       ByteBuffer buffer = ByteBuffer.allocate(13); // 1 + 4 + 4 + 4 = 13 bytes
+       buffer.order(ByteOrder.BIG_ENDIAN);
+
+       buffer.put((byte)'M');
+       buffer.putInt(objId);
+       buffer.putInt(x);
+       buffer.putInt(y);
+
+       DatagramPacket packet = new DatagramPacket(buffer.array(), buffer.array().length);
 
        udpSocket.send(packet);
     }
 
     public void sendMoveTest(int objId, int x, int y) throws IOException {
-       byte[] data = new byte[]{'M', (byte)objId, (byte)x, (byte)y};
+       ByteBuffer buffer = ByteBuffer.allocate(13); // 1 + 4 + 4 + 4 = 13 bytes
+       buffer.order(ByteOrder.BIG_ENDIAN);
 
-       tcpOut.write(data);
+       buffer.put((byte)'M');
+       buffer.putInt(objId);
+       buffer.putInt(x);
+       buffer.putInt(y);
+
+       tcpOut.write(buffer.array());
     }
 }

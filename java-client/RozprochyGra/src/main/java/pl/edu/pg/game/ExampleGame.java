@@ -36,7 +36,7 @@ public class ExampleGame extends JPanel implements KeyListener {
             this.gameConnection = new GameConnection("localhost", 2000);
             gameConnection.launchGameConnection(this);
             // TO CHANGE
-            gameConnection.sendSpawn(1, 100, 50 ,50);
+            gameConnection.sendSpawn(1, (short)100, 50 ,50);
         } catch (Exception e) {
             System.err.println("Error: " + e);
         }
