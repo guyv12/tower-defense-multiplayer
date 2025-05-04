@@ -1,0 +1,91 @@
+#ifndef LOBBY_H
+#define LOBBY_H
+
+#include "socket_util.h"
+#include "eventq.h"
+#include "game_data.h"
+
+#include <stdbool.h>
+#include <pthread.h>
+
+#define MAX_CLIENTS 1
+
+//----------------------------- Client Struct --------------------------------
+
+typedef struct IP4Client IP4Client;
+
+
+//----------------------------- Server Struct --------------------------------
+
+typedef struct IP4Server IP4Server;
+
+
+//----------------------------- Lobby Struct ---------------------------------
+
+typedef struct IP4Lobby IP4Lobby;
+
+struct IP4Lobby
+{
+    /* run condition */
+    bool open;
+
+    /* UDP Socket File Descriptor */
+    int udp_sfd;
+    /* UDP Socket IP Address */
+    struct sockaddr_in udp_addr;
+    /* UDP socket mutex lock */
+    pthread_mutex_t udp_lock;
+
+    /* Boolean, Condition and Lock to keep track if sufficient clients are connected - if the game has started */
+    bool lobby_ready;
+    pthread_cond_t lobby_created;
+    /* Lock to for the entire lobby struct to prevent it from being accessed */
+    pthread_mutex_t lobby_lock;
+
+    IP4Client *clients[MAX_CLIENTS];
+    pthread_mutex_t clients_lock;
+
+    /* Game-related structures */
+    EventQueue event_queue;
+    GameData game_data;
+
+    pthread_t minor_event_handler;
+    pthread_t major_event_handler;
+};
+
+
+//------------------------------- Functions ----------------------------------
+
+//------ Lobby Management ------
+
+void init_clients_array(IP4Lobby *const lobby);
+
+void construct_lobby_udp_socket(IP4Lobby *const lobby, int udp_port_number);
+
+void init_IP4Lobby(IP4Lobby *const lobby, IP4Server *const server, int udp_port_number);
+
+void clear_lobby(IP4Lobby *const lobby);
+
+void launch_lobby(IP4Lobby *const lobby);
+
+
+//----- Lobby Clients Array ----
+
+/* Adds new client connection to the lobby. Returns 0 on success,
+   returns 1 on success, and lobby ready to launch, returns -1 on failure*/
+int add_new_client(IP4Lobby *const lobby, IP4Client *const client);
+
+
+//------- Lobby Threads --------
+
+void *handle_minor_events(void *arg);
+
+void *handle_major_events(void *arg);
+
+//------ Lobby Broadcasts ------
+
+int tcp_broadcast(IP4Lobby *const lobby, const char *message);
+
+int udp_broadcast(IP4Lobby *const lobby, const char *message);
+
+#endif

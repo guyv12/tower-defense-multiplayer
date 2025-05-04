@@ -1,11 +1,11 @@
 #include "server.h"
 #include "client.h"
+#include "lobby.h"
 #include "client_handler.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <assert.h>
-#include <string.h>
 #include <unistd.h>
 
 
@@ -27,188 +27,134 @@ void construct_server_tcp_socket(IP4Server *const server)
 }
 
 
-void construct_server_udp_socket(IP4Server *const server)
+int init_lobbies(IP4Server *const server)
 {
-	server->udp_sfd = create_udp_ipv4_socket();
-	assert(server->udp_sfd != -1);
-	
-	int result_udp = create_ipv4_address(&server->udp_addr, NULL, PORT_NUMBER);
-	assert(result_udp != -1);
+	for (int i = 0; i < LOBBY_COUNT; i++)
+	{
+		server->lobbies[i] = (IP4Lobby *)malloc(sizeof(IP4Lobby));
+		if (!server->lobbies[i])
+			goto ErrorHandler;
 
-	int bind_result_udp = bind(server->udp_sfd, (struct sockaddr *)&server->udp_addr, sizeof(server->udp_addr));
-	assert(bind_result_udp != -1);
+		init_IP4Lobby(server->lobbies[i], server, PORT_NUMBER + i);
+	}
+
+	return 0;
+
+ErrorHandler:
+	return -1;
 }
 
 
-void construct_client_array(IP4Server *const server)
-{
-	for (int i = 0; i < MAX_CLIENTS; i++)
-		server->clients[i] = NULL;
-}
-
-
-//TODO add some error handling
 void init_IP4Server(IP4Server *const server)
 {
 	server->running = true;
 	
 	construct_server_tcp_socket(server);
-	construct_server_udp_socket(server);
-
-	construct_client_array(server);
-	init_eventq(&server->event_queue);
-	init_game_data(&server->game_data);
-
-	pthread_mutex_init(&server->udp_socket_lock, NULL);
-	pthread_mutex_init(&server->clients_array_lock, NULL);
-
-	pthread_create(&server->client_checker, NULL, check_clients, (void *)server);
-	pthread_create(&server->event_handler, NULL, handle_events, (void *)server);
-
-	/* main thread goes to accept and clean */
-	accept_connections(server);
-
+	init_lobbies(server);
+	
+	printf("Server created successfully\n");
 	return;
-
-
+	
 ErrorHandler:
 	perror("Error in init_IP4Server\n");
 }
 
 
-void clear_server(IP4Server *const server)
+void clear_lobbies(IP4Server *const server)
 {
-	shutdown(server->tcp_sfd, SHUT_RDWR);
-	close(server->tcp_sfd);
-
-	shutdown(server->udp_sfd, SHUT_RDWR);
-	close(server->udp_sfd);
-
-	// Close all client connections as well
-	tcp_broadcast(server, NULL);
+	for (int i = 0; i < LOBBY_COUNT; i++)
+	{
+		clear_lobby(server->lobbies[i]);
+		free(server->lobbies[i]);
+	}
 }
 
+
+void clear_server(IP4Server *const server)
+{
+	clear_lobbies(server);
+
+	shutdown(server->tcp_sfd, SHUT_RDWR);
+	close(server->tcp_sfd);
+}
+
+
+//------------------------------------ Server Thread --------------------------------
 
 void accept_connections(IP4Server *const server)
 {
 	while (server->running)
 	{
-		struct sockaddr_in client_addr;
-		int client_addr_size = sizeof(struct sockaddr_in);
-		int client_sfd = accept(server->tcp_sfd, (struct sockaddr *)&client_addr, (socklen_t *)&client_addr_size);
-		
-		IP4Client *client = new_IP4Client(server, client_sfd, client_addr);
-		add_new_client(server, client);
+		int result = accept_and_launch(server);
 
-		pthread_t client_thread;
-
-		int create_thread_result = pthread_create(&client_thread, NULL, client_handler, (void *)client);
-		if (create_thread_result != 0)
+		if (result != 0)
 			goto ErrorHandler;
-
-		pthread_detach(client_thread);
 	}
 
+	clear_server(server);
+	return;
+
 ErrorHandler:
-	pthread_join(server->client_checker, NULL);
-	pthread_join(server->event_handler, NULL);
+	server->running = false;
 	clear_server(server);
 }
 
 
-void *check_clients(void *arg)
+int accept_and_launch(IP4Server *const server)
 {
-	IP4Server *const server = (IP4Server *const)arg;
-	while (server->running)
-	{
+	IP4Client *client;
+	struct sockaddr_in client_addr;
+	int client_addr_size = sizeof(struct sockaddr_in);
 
-	}
+	int client_sfd = accept(server->tcp_sfd, (struct sockaddr *)&client_addr, (socklen_t *)&client_addr_size);
+		
 
-	return NULL;
+	int client_init_result = init_accepted_connection(server, &client, client_sfd, client_addr);
+	if (client_init_result != 0)
+		goto ErrorHandler;
+
+	int client_launch_result = launch_client_thread(client);
+	if (client_launch_result != 0)
+		goto ErrorHandler;
+
+	return 0;
+
+ErrorHandler:
+	return -1;
 }
 
 
-void *handle_events(void *arg)
-{
-	IP4Server *const server = (IP4Server *const)arg;
-	while (server->running)
+int init_accepted_connection(IP4Server *const server,  IP4Client **client, int client_sfd, struct sockaddr_in client_addr)
+{	
+	*client = new_IP4Client(server->lobbies[0], client_sfd, client_addr);
+	int add_client_result = add_new_client(server->lobbies[0], *client);
+	switch(add_client_result)
 	{
-		while(!empty(&server->event_queue))
-		{
-			process_event(withdraw(&server->event_queue), &server->game_data);
+		case -1:
+			return -1;
 
-			// Test only
-			udp_broadcast(server, serialize_game_data(&server->game_data));
-		}
-	}
-
-	return NULL;
-}
-
-
-int add_new_client(IP4Server *const server, IP4Client *const client)
-{
-	for (int i = 0; i < MAX_CLIENTS; i++)
-	{
-		if (!server->clients[i])
-		{
-			server->clients[i] = client;
+		case 0:
 			return 0;
-		}
-	}
 
-ErrorHandler:
-	return -1;
+		case 1:
+			launch_lobby(server->lobbies[0]);
+			return 0;
+	}
 }
 
 
-int tcp_broadcast(IP4Server *const server, const char *message)
+int launch_client_thread(IP4Client *const client)
 {
-	if (!message)
-		message = "END";
-		
-	for (int i = 0; i < MAX_CLIENTS; i++)
-	{
-		if (!server->clients[i])
-			continue;
+	pthread_t client_thread;
+	
+	int create_thread_result = pthread_create(&client_thread, NULL, client_handler, (void *)client);
+	if (create_thread_result != 0)
+		goto ErrorHandler;
 
-		int sfd = server->clients[i]->tcp_sfd;
-		ssize_t amount_sent = send(sfd, message, strlen(message), 0);
-
-		if (amount_sent != strlen(message))
-			goto ErrorHandler;
-	}
+	pthread_detach(client_thread);
 
 	return 0;
 
 ErrorHandler:
-	return -1;
-}
-
-
-int udp_broadcast(IP4Server *const server, const char *message)
-{
-	pthread_mutex_lock(&server->udp_socket_lock);
-
-	if (!message)
-		message = "END";
-		
-	for (int i = 0; i < MAX_CLIENTS; i++)
-	{
-		if (!server->clients[i])
-			continue;
-			
-		struct sockaddr_in addr = server->clients[i]->udp_addr;
-		ssize_t amount_sent = sendto(server->udp_sfd, message, strlen(message), 0, (struct sockaddr *)&addr, sizeof(addr));
-
-		if (amount_sent != strlen(message))
-			goto ErrorHandler;
-	}
-
-	pthread_mutex_unlock(&server->udp_socket_lock);
-	return 0;
-
-ErrorHandler:
-	pthread_mutex_unlock(&server->udp_socket_lock);
 	return -1;
 }

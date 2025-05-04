@@ -1,11 +1,11 @@
 #include "eventq.h"
 
-#include <stdlib.h>
+//------------------------- Event Queue Functions ----------------------------
 
 void init_eventq(EventQueue *const eventq)
 {
-    eventq->head = 0;
-    eventq->tail = 0;
+    eventq->head = NULL;
+    eventq->tail = NULL;
 
     pthread_mutex_init(&eventq->qlock, NULL);
 }
@@ -13,11 +13,25 @@ void init_eventq(EventQueue *const eventq)
 
 void submit(EventQueue *const eventq, const Event new_event)
 {
-    // TODO wrap around the array
-
     pthread_mutex_lock(&eventq->qlock);
 
-    eventq->events[++eventq->tail] = new_event;
+    EventNode *new_node = (EventNode *)malloc(sizeof(EventNode));
+    if (!new_node)
+        return;
+    new_node->event = new_event;
+    new_node->next = NULL;
+
+    // queue is empty
+    if (!eventq->head)
+    {
+        eventq->head = new_node;
+        eventq->tail = new_node;
+    }
+
+    else
+        eventq->tail->next = new_node;
+
+    eventq->tail = new_node;
 
     pthread_mutex_unlock(&eventq->qlock);
 }
@@ -25,11 +39,13 @@ void submit(EventQueue *const eventq, const Event new_event)
 
 Event withdraw(EventQueue *const eventq)
 {
-    // TODO wrap around the array
-    
     pthread_mutex_lock(&eventq->qlock);
 
-    Event event = eventq->events[eventq->head++];
+    EventNode *node = eventq->head;
+    Event event = node->event;
+
+    eventq->head = eventq->head->next;
+    free(node);
 
     pthread_mutex_unlock(&eventq->qlock);
     return event;
@@ -38,50 +54,5 @@ Event withdraw(EventQueue *const eventq)
 
 bool empty(const EventQueue *const eventq)
 {
-    return eventq->head == eventq->tail;
-}
-
-
-void clear_event(Event event)
-{
-    free(event.args);
-}
-
-
-void process_event(Event event, GameData *const game_data)
-{
-    switch(event.type)
-    {
-        case MOVE:
-            if (!event.args)
-                break;
-                
-            MoveArgs *move_args = (MoveArgs *)event.args;
-            handle_move(move_args->obj_id, move_args->x, move_args->y, game_data);
-            break;
-
-        case END:
-            /* handle disconnection */
-            break;
-    }
-
-    // proper free of the event
-    clear_event(event);
-}
-
-
-void handle_move(int obj_id, int x, int y, GameData *const game_data)
-{
-    // todo kurwa cos zeby to skurwysynstwo dzialalo ni
-    if (obj_id = 1)
-    {
-        game_data->x1 = x;
-        game_data->y1 = y;
-    }
-
-    else
-    {
-        game_data->x2 = x;
-        game_data->y2 = y;
-    }
+    return !eventq->head;
 }
