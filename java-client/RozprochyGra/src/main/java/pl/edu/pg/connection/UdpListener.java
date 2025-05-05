@@ -10,24 +10,18 @@ public class UdpListener implements Runnable {
     private final ExampleGame myGame;
 
 
+    //----------------------- Constructors --------------------------
+
     public UdpListener(DatagramSocket socket, ExampleGame game) {
         this.socket = socket;
         this.myGame = game;
     }
 
 
+    //------------------------- Functions ---------------------------
+
     @Override
     public void run() {
 
-    }
-
-
-    public void modifyGameData() {
-
-    }
-
-
-    public void interpolateData() {
-        /* To be done */
     }
 }
