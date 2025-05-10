@@ -177,11 +177,27 @@ ErrorHandler:
 
 int hand_map(IP4Lobby *const lobby)
 {
-	char *map_data = serialize_game_map(&lobby->game_data.game_map);
+	size_t buffer_size;
+	char *map_data = serialize_game_map(&lobby->game_data.game_map, &buffer_size);
 
-	tcp_broadcast(lobby, map_data);
+	for (int i = 0; i < lobby->client_count; i++)
+	{
+		if (!lobby->clients[i])
+			continue;
+
+		int sfd = lobby->clients[i]->tcp_sfd;
+		ssize_t amount_sent = send(sfd, map_data, buffer_size, 0);
+
+		if (amount_sent != 1)
+			goto ErrorHandler;
+	}
 
 	free(map_data);
+	return 0;
+
+ErrorHandler:
+	free(map_data);
+	return -1;
 }
 
 

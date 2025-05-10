@@ -1,6 +1,7 @@
 package pl.edu.pg;
 
 import pl.edu.pg.connection.Connection;
+import pl.edu.pg.game.towerdefense.records.GameConfig;
 import pl.edu.pg.panels.*;
 
 import javax.swing.*;
@@ -31,11 +32,12 @@ public class App {
         layout = new CardLayout();
         layoutPanel = new JPanel(layout);
 
+        initFrame();
+
         menuPanel = new MenuPanel(frame.getWidth(), frame.getHeight(), this::runGame);
         lobbyPanel = new LobbyPanel(frame.getWidth(), frame.getHeight());
         gamePanel = new GamePanel(frame.getWidth(), frame.getHeight());
 
-        initFrame();
         initLayout();
 
         try {
@@ -72,6 +74,7 @@ public class App {
         new Thread(() -> {
             try {
                 connection.handshake();
+                GameConfig config = connection.getGameDetails();
                 connection.awaitStart();
 
                 /* Ensure Lobby Visibility */
@@ -79,7 +82,7 @@ public class App {
 
                 SwingUtilities.invokeLater(() -> {
                     layout.show(layoutPanel, "game");
-                    gamePanel.startGame(connection);
+                    gamePanel.startGame(config, connection);
                 });
             } catch (Exception e) {
                 System.err.println(e.getMessage());

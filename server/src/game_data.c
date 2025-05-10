@@ -121,6 +121,19 @@ GameObject *get_game_obj(GameVector *const vec, int obj_id)
 
 //--------------------------- Game Map Struct -----------------------------
 
+void write_coord(char **ptr, Coord coord) 
+{
+    int32_t net_x = htonl(coord.x);
+    int32_t net_y = htonl(coord.y);
+
+    memcpy(*ptr, &net_x, sizeof(int32_t));
+    *ptr += sizeof(int32_t);
+
+    memcpy(*ptr, &net_y, sizeof(int32_t));
+    *ptr += sizeof(int32_t);
+}
+
+
 int get_size(GameMap *const game_map, FILE *map_file)
 {
     fseek(map_file, 0, SEEK_SET);
@@ -184,7 +197,7 @@ ErrorHandler:
 
 int get_build_spots_count(GameMap *const game_map, FILE *map_file)
 {
-    fseek(map_file, 2 * sizeof(uint32_t) + game_map->path_length * sizeof(int32_t), SEEK_SET);
+    fseek(map_file, 2 * sizeof(uint32_t) + game_map->path_length * 2 * sizeof(uint32_t), SEEK_SET);
 
     uint32_t build_spots_count;
     size_t read_objs = fread(&build_spots_count, sizeof(uint32_t), 1, map_file);
@@ -202,7 +215,7 @@ ErrorHandler:
 
 int get_build_spots(GameMap *const game_map, FILE *map_file)
 {
-    fseek(map_file, 2 * sizeof(uint32_t) + game_map->path_length * sizeof(int32_t) + sizeof(uint32_t), SEEK_SET);
+    fseek(map_file, 2 * sizeof(uint32_t) + game_map->path_length * 2 * sizeof(int32_t) + sizeof(uint32_t), SEEK_SET);
 
     size_t read_objs;
 
@@ -257,37 +270,44 @@ void clear_game_map(GameMap *const game_map)
 }
 
 
-char *serialize_game_map(GameMap *const game_map)
+char *serialize_game_map(GameMap *const game_map, size_t *out_size)
 {
     size_t buffer_size = sizeof(Coord) * 2 + sizeof(uint32_t) * 3 +
                          sizeof(Coord) * game_map->path_length +
                          sizeof(Coord) * game_map->build_spots_count;
 
-    char *buffer = calloc(buffer_size, 1);
+    char *buffer = malloc(buffer_size);
     if (!buffer) 
         return NULL;
 
     char *ptr = buffer;
 
-    memcpy(ptr, &game_map->size, sizeof(uint32_t));
+    // size
+    uint32_t net_size = htonl(game_map->size);
+    memcpy(ptr, &net_size, sizeof(uint32_t));
     ptr += sizeof(uint32_t);
 
-    memcpy(ptr, &game_map->spawn_point, sizeof(Coord));
-    ptr += sizeof(Coord);
-    memcpy(ptr, &game_map->end_point, sizeof(Coord));
-    ptr += sizeof(Coord);
+    // spawn and end
+    write_coord(&ptr, game_map->spawn_point);
+    write_coord(&ptr, game_map->end_point);
 
-    memcpy(ptr, &game_map->path_length, sizeof(uint32_t));
+    // path length and path
+    uint32_t net_path_len = htonl(game_map->path_length);
+    memcpy(ptr, &net_path_len, sizeof(uint32_t));
     ptr += sizeof(uint32_t);
 
-    memcpy(ptr, game_map->path, sizeof(Coord) * game_map->path_length);
-    ptr += sizeof(Coord) * game_map->path_length;
+    for (uint32_t i = 0; i < game_map->path_length; i++)
+        write_coord(&ptr, game_map->path[i]);
 
-    memcpy(ptr, &game_map->build_spots_count, sizeof(uint32_t));
+    // build spots count and build spots
+    uint32_t net_build_count = htonl(game_map->build_spots_count);
+    memcpy(ptr, &net_build_count, sizeof(uint32_t));
     ptr += sizeof(uint32_t);
 
-    memcpy(ptr, game_map->build_spots, sizeof(Coord) * game_map->build_spots_count);
+    for (uint32_t i = 0; i < game_map->build_spots_count; i++)
+        write_coord(&ptr, game_map->build_spots[i]);
 
+    *out_size = buffer_size;
     return buffer;
 }
 
@@ -304,7 +324,7 @@ void init_game_data(GameData *const game_data, int player_count)
     for (int i = 0; i < player_count; i++)
         init_vect(&game_data->player_maps[i]);
 
-    init_game_map(&game_data->game_map, "idk");
+    init_game_map(&game_data->game_map, "utils/game.map");
 }
 
 

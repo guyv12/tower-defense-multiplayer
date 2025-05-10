@@ -1,7 +1,7 @@
 package pl.edu.pg.connection;
 
-import pl.edu.pg.game.ExampleGame;
-import pl.edu.pg.game.ExampleGameObject;
+import pl.edu.pg.game.example.ExampleGame;
+import pl.edu.pg.game.example.ExampleGameObject;
 
 import java.io.BufferedInputStream;
 import java.io.ByteArrayOutputStream;

@@ -1,14 +1,18 @@
 package pl.edu.pg.connection;
 
-import pl.edu.pg.game.ExampleGame;
+import pl.edu.pg.game.example.ExampleGame;
+import pl.edu.pg.game.towerdefense.GridMap;
+import pl.edu.pg.game.towerdefense.records.*;
 
+import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.*;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
-import java.util.Arrays;
+import java.util.ArrayList;
+import java.util.List;
 
 
 public class Connection {
@@ -75,9 +79,9 @@ public class Connection {
 
     public void connectTcpToServer() throws Exception {
         /* get TCP_OK confirmation from the server */
-        byte[] response = getConfirmationResponse(7);
+        byte[] response = getConfirmationResponse(6);
 
-        if (!new String(response).equals("TCP_OK\0"))
+        if (!new String(response).equals("TCP_OK"))
             throw new Exception("invalid server response: " + new String(response));
 
         System.out.println("TCP received OK");
@@ -91,9 +95,9 @@ public class Connection {
         udpSocket.send(connInitializer);
         System.out.println("sent UDP init");
 
-        byte[] response = getConfirmationResponse(7);
+        byte[] response = getConfirmationResponse(6);
 
-        if (!new String(response).equals("UDP_OK\0"))
+        if (!new String(response).equals("UDP_OK"))
             throw new Exception("invalid server response: " + new String(response));
 
         System.out.println("UDP received OK");
@@ -128,6 +132,38 @@ public class Connection {
 
     //--------------------- Gameplay Functions ----------------------
 
+    public GameConfig getGameDetails() throws IOException {
+        DataInputStream in = new DataInputStream(tcpIn);
+
+        int playerId = in.readUnsignedByte();
+        int gridSize = in.readInt();
+
+        GridMap map = new GridMap(gridSize, 10);
+
+        int spawnX = in.readInt();
+        int spawnY = in.readInt();
+
+        int endX = in.readInt();
+        int endY = in.readInt();
+
+        int pathLen = in.readInt();
+        List<Coord> path = new ArrayList<>();
+        for (int i = 0; i < pathLen; i++) {
+            path.add(new Coord(in.readInt(), in.readInt()));
+        }
+
+        int buildLen = in.readInt();
+        List<Coord> buildSpots = new ArrayList<>();
+        for (int i = 0; i < buildLen; i++) {
+            buildSpots.add(new Coord(in.readInt(), in.readInt()));
+        }
+
+        map.init(spawnX, spawnY, endX, endY, path, buildSpots);
+
+        return new GameConfig(playerId, map);
+    }
+
+
     public void sendSpawn(int objId, short hp, int x, int y) throws IOException {
         ByteBuffer buffer = ByteBuffer.allocate(15); // 1 + 4 + 2 + 4 + 4 = 15 bytes
         buffer.order(ByteOrder.BIG_ENDIAN);
@@ -141,7 +177,7 @@ public class Connection {
         tcpOut.write(buffer.array());
     }
 
-    public void sendDamage(int attackerId, int attackedId, short dmgVal) throws IOException {
+    public void sendKill(int attackerId, int attackedId, short dmgVal) throws IOException {
         ByteBuffer buffer = ByteBuffer.allocate(11); // 1 + 4 + 4 + 2 = 11 bytes
         buffer.order(ByteOrder.BIG_ENDIAN);
 
@@ -153,19 +189,6 @@ public class Connection {
         tcpOut.write(buffer.array());
     }
 
-    public void sendMove(int objId, int x, int y) throws IOException {
-       ByteBuffer buffer = ByteBuffer.allocate(13); // 1 + 4 + 4 + 4 = 13 bytes
-       buffer.order(ByteOrder.BIG_ENDIAN);
-
-       buffer.put((byte)'M');
-       buffer.putInt(objId);
-       buffer.putInt(x);
-       buffer.putInt(y);
-
-       DatagramPacket packet = new DatagramPacket(buffer.array(), buffer.array().length);
-
-       udpSocket.send(packet);
-    }
 
     public void sendMoveTest(int objId, int x, int y) throws IOException {
        ByteBuffer buffer = ByteBuffer.allocate(13); // 1 + 4 + 4 + 4 = 13 bytes

@@ -1,7 +1,8 @@
 package pl.edu.pg.panels;
 
 import pl.edu.pg.connection.Connection;
-import pl.edu.pg.game.ExampleGame;
+import pl.edu.pg.game.towerdefense.records.GameConfig;
+import pl.edu.pg.game.towerdefense.TowerDefenseGame;
 
 import javax.swing.*;
 import java.awt.*;
@@ -9,7 +10,7 @@ import java.awt.*;
 
 public class GamePanel extends JPanel {
 
-    private ExampleGame game;
+    private TowerDefenseGame game;
     private final Timer repaintTimer;
 
 
@@ -22,8 +23,8 @@ public class GamePanel extends JPanel {
     }
 
 
-    public void startGame(Connection connection) {
-        game = new ExampleGame(1, Color.BLUE, 100, 30, connection);
+    public void startGame(GameConfig config, Connection connection) {
+        game = new TowerDefenseGame(config, connection);
         this.addKeyListener(game);
         this.requestFocusInWindow();
         repaintTimer.start();

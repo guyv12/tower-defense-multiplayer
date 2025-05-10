@@ -1,6 +1,6 @@
 package pl.edu.pg.connection;
 
-import pl.edu.pg.game.ExampleGame;
+import pl.edu.pg.game.example.ExampleGame;
 
 import java.net.DatagramSocket;
 
