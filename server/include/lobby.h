@@ -43,14 +43,15 @@ struct IP4Lobby
     pthread_mutex_t lobby_lock;
 
     IP4Client *clients[MAX_CLIENTS];
+    uint8_t client_count;
     pthread_mutex_t clients_lock;
 
     /* Game-related structures */
     EventQueue event_queue;
     GameData game_data;
 
-    pthread_t minor_event_handler;
-    pthread_t major_event_handler;
+    pthread_t event_handler;
+    pthread_t game_handler;
 };
 
 
@@ -75,14 +76,18 @@ void launch_lobby(IP4Lobby *const lobby);
    returns 1 on success, and lobby ready to launch, returns -1 on failure*/
 int add_new_client(IP4Lobby *const lobby, IP4Client *const client);
 
+int get_client_index(IP4Lobby *const lobby, int client_id);
+
 
 //------- Lobby Threads --------
 
-void *handle_minor_events(void *arg);
+void *handle_events(void *arg);
 
-void *handle_major_events(void *arg);
+void *handle_game(void *arg);
 
 //------ Lobby Broadcasts ------
+
+int hand_ids(IP4Lobby *const lobby);
 
 int tcp_broadcast(IP4Lobby *const lobby, const char *message);
 

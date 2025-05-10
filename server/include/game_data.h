@@ -1,6 +1,7 @@
 #ifndef GAME_DATA_H
 #define GAME_DATA_H
 
+#include <stdio.h>
 #include <stdlib.h>
 #include <stdint.h>
 #include <pthread.h>
@@ -16,7 +17,6 @@ struct GameObject
 
     uint32_t id;
     
-    uint16_t hp;
     int32_t x;
     int32_t y;
 };
@@ -41,11 +41,53 @@ struct GameVector
 
 void init_vect(GameVector *const vec);
 
+void clear_vect(GameVector *const vec);
+
 void push_back(GameVector *const vec, GameObject *new_object);
 
 void remove_game_obj(GameVector *const vec, int obj_id);
 
 GameObject *get_game_obj(GameVector *const vec, int obj_id);
+
+
+//--------------------------- Game Map Struct -----------------------------
+
+typedef struct Coord Coord;
+
+struct Coord
+{
+    int32_t x;
+    int32_t y;
+};
+
+
+typedef struct GameMap GameMap;
+
+struct GameMap
+{
+    Coord spawn_point;
+    Coord end_point;
+
+    uint32_t path_length;
+    Coord *path;
+
+    uint32_t build_spots_count;
+    Coord *build_spots;
+};
+
+
+int get_path_length(GameMap *const game_map, FILE *map_file);
+
+int get_path(GameMap *const game_map, FILE *map_file);
+
+int get_build_spots_count(GameMap *const game_map, FILE *map_file);
+
+int get_build_spots(GameMap *const game_map, FILE *map_file);
+
+void init_game_map(GameMap *const game_map, const char *const file_path);
+
+void clear_game_map(GameMap *const game_map);
+
 
 //--------------------------- Game Data Struct -------------------------------
 
@@ -53,12 +95,19 @@ typedef struct GameData GameData;
 
 struct GameData
 {
-    GameVector objects;
+    int player_count;
+
+    int *player_hps;
+    GameVector *player_maps;
+
+    GameMap game_map;
 };
 
 
-void init_game_data(GameData *const game_data);
+void init_game_data(GameData *const game_data, int player_count);
 
-char *serialize_game_data(const GameData *const game_data);
+void update_game_data(GameData *const game_data);
+
+char *position_data(const GameData *const game_data);
 
 #endif

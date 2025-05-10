@@ -18,15 +18,19 @@ void get_type(Event *const event, const char *const buffer)
     switch(buffer[0])
     {
         case 'S':
-            event->type = SPAWN;
+            event->type = SPAWN_UNIT;
             break;
 
-        case 'D':
-            event->type = DAMAGE;
+        case 'K':
+            event->type = KILL_UNIT;
             break;
 
-        case 'M':
-            event->type = MOVE;
+        case 'B':
+            event->type = BUILD_TOWER;
+            break;
+
+        case 'E':
+            event->type = END;
             break;
 
         default:
@@ -39,16 +43,16 @@ int allocate_args(Event *const event)
 {
     switch(event->type)
     {
-        case SPAWN:
+        case SPAWN_UNIT:
             event->args = malloc(sizeof(SpawnArgs));
             break;
 
-        case DAMAGE:
-            event->args = malloc(sizeof(DamageArgs));
+        case KILL_UNIT:
+            event->args = malloc(sizeof(KillArgs));
             break;
 
-        case MOVE:
-            event->args = malloc(sizeof(MoveArgs));
+        case BUILD_TOWER:
+            event->args = malloc(sizeof(BuildArgs));
             break;
 
         case END:
@@ -71,51 +75,35 @@ ErrorHandler:
 
 void init_spawn_args(SpawnArgs *spawn_args, const char *const buffer)
 {
-    int32_t tmp32;
     uint32_t tmpu32;
-    int16_t tmp16;
 
     memcpy(&tmpu32, &buffer[1], sizeof(uint32_t));
-    spawn_args->obj_id = ntohl(tmpu32);
-
-    memcpy(&tmp16, &buffer[5], sizeof(int16_t));
-    spawn_args->hp = ntohs(tmp16);
-
-    memcpy(&tmp32, &buffer[7], sizeof(int32_t));
-    spawn_args->x = ntohl(tmp32);
-    memcpy(&tmp32, &buffer[11], sizeof(int32_t));
-    spawn_args->y = ntohl(tmp32);
+    spawn_args->player_id = ntohl(tmpu32);
 }
 
 
-void init_damage_args(DamageArgs *damage_args, const char *const buffer)
+void init_kill_args(KillArgs *kill_args, const char *const buffer)
 {
     uint32_t tmpu32;
-    int16_t tmp16;
 
     memcpy(&tmpu32, &buffer[1], sizeof(uint32_t));
-    damage_args->attacker_obj_id = ntohl(tmpu32);
-
-    memcpy(&tmpu32, &buffer[5], sizeof(uint32_t));
-    damage_args->attacked_obj_id = ntohl(tmpu32);
-
-    memcpy(&tmp16, &buffer[9], sizeof(int16_t));
-    damage_args->dmg_val = ntohs(tmp16);
+    kill_args->obj_id = ntohl(tmpu32);
 }
 
 
-void init_move_args(MoveArgs *move_args, const char *const buffer)
+void init_build_args(BuildArgs *build_args, const char *const buffer)
 {
-    int32_t tmp32;
     uint32_t tmpu32;
+    int32_t tmp32;
 
     memcpy(&tmpu32, &buffer[1], sizeof(uint32_t));
-    move_args->obj_id = ntohl(tmpu32);
+    build_args->player_id = ntohl(tmpu32);
 
     memcpy(&tmp32, &buffer[5], sizeof(int32_t));
-    move_args->x = ntohl(tmp32);
+    build_args->x = ntohl(tmp32);
+
     memcpy(&tmp32, &buffer[9], sizeof(int32_t));
-    move_args->y = ntohl(tmp32);
+    build_args->y = ntohl(tmp32);
 }
 
 
@@ -127,19 +115,19 @@ int init_args(Event *const event, const char *const buffer)
         
     switch(event->type)
     {
-        case SPAWN:
+        case SPAWN_UNIT:
             SpawnArgs *spawn_args = (SpawnArgs *)event->args;
             init_spawn_args(spawn_args, buffer);
             break;
 
-        case DAMAGE:
-            DamageArgs *damage_args = (DamageArgs *)event->args;
-            init_damage_args(damage_args, buffer);
+        case KILL_UNIT:
+            KillArgs *kill_args = (KillArgs *)event->args;
+            init_kill_args(kill_args, buffer);
             break;
 
-        case MOVE:
-            MoveArgs *move_args = (MoveArgs *)event->args;
-            init_move_args(move_args, buffer);
+        case BUILD_TOWER:
+            BuildArgs *build_args = (BuildArgs *)event->args;
+            init_build_args(build_args, buffer);
             break;
 
         case END:
@@ -178,26 +166,29 @@ void clear_event(Event event)
 }
 
 
-void process_event(Event event, GameData *const game_data)
+char *process_event(Event event, GameData *const game_data)
 {
+    static char evnt_msg[64];
+    evnt_msg[0] = '\0';
+
     if (!event.args)
         event.type = BROKEN;
 
     switch(event.type)
     {
-        case SPAWN:
+        case SPAWN_UNIT:
             SpawnArgs *spawn_args = (SpawnArgs *)event.args;
-            handle_spawn(spawn_args, game_data);
+            handle_spawn(spawn_args, game_data, evnt_msg);
             break;
 
-        case DAMAGE:
-            DamageArgs *damage_args = (DamageArgs *)event.args;
-            handle_damage(damage_args, game_data);
+        case KILL_UNIT:
+            KillArgs *kill_args = (KillArgs *)event.args;
+            handle_kill(kill_args, game_data, evnt_msg);
             break;
 
-        case MOVE:
-            MoveArgs *move_args = (MoveArgs *)event.args;
-            handle_move(move_args, game_data);
+        case BUILD_TOWER:
+            BuildArgs *build_args = (BuildArgs *)event.args;
+            handle_build(build_args, game_data, evnt_msg);
             break;
 
         case END:
@@ -210,42 +201,35 @@ void process_event(Event event, GameData *const game_data)
 
     // proper free of the event args
     clear_event(event);
-}
-
-
-void handle_spawn(SpawnArgs *args, GameData *const game_data)
-{
-    GameObject *new_object = malloc(sizeof(GameObject));
-
-    new_object->id = args->obj_id;
-    new_object->hp = args->hp;
-    new_object->x = args->x;
-    new_object->y = args->y;
-
-    push_back(&game_data->objects, new_object);
-}
-
-
-void handle_damage(DamageArgs *args, GameData *const game_data)
-{
-    GameObject *damaged_object = get_game_obj(&game_data->objects, args->attacked_obj_id),
-               *attacker_object = get_game_obj(&game_data->objects, args->attacker_obj_id);
     
-    /* TEST CORRECTNESS */
-
-    damaged_object->hp = (damaged_object->hp > args->dmg_val) ? damaged_object->hp - args->dmg_val : 0;
-
-    if (damaged_object->hp == 0)
-        remove_game_obj(&game_data->objects, damaged_object->id);
+    return evnt_msg;
 }
 
 
-void handle_move(MoveArgs *args, GameData *const game_data)
+void handle_spawn(SpawnArgs *args, GameData *const game_data, char *evnt_msg)
 {
-    GameObject *moved_object = get_game_obj(&game_data->objects, args->obj_id);
+    GameObject *new_obj = (GameObject *)malloc(sizeof(GameObject));
+    //new_obj->owner_id;
+    new_obj->x = game_data->game_map.spawn_point.x;
+    new_obj->y = game_data->game_map.spawn_point.y;
 
-    /* TEST CORRECTNESS */
+    for (int i = 0; i < game_data->player_count; i++)
+    {
+        // avoid the maker
+        push_back(&game_data->player_maps[i], new_obj);
+    }
 
-    moved_object->x = args->x;
-    moved_object->y = args->y;
+    evnt_msg; // = 'S'+int32_t x + int32_t y + 
+}
+
+
+void handle_build(BuildArgs *args, GameData *const game_data, char *evnt_msg)
+{
+
+}
+
+
+void handle_kill(KillArgs *args, GameData *const game_data, char *evnt_msg)
+{
+
 }

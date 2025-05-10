@@ -34,13 +34,13 @@ void construct_client_udp_address(IP4Client *const client, IP4Lobby *const lobby
 
 void confirm_tcp_connection(IP4Client *const client)
 {
-    send(client->tcp_sfd, "TCP_OK", 7, 0);
+    send(client->tcp_sfd, "TCP_OK", 6, 0);
 }
 
 
 void confirm_udp_connection(IP4Client *const client)
 {
-    send(client->tcp_sfd, "UDP_OK", 7, 0);
+    send(client->tcp_sfd, "UDP_OK", 6, 0);
 }
 
 
@@ -49,9 +49,6 @@ IP4Client *new_IP4Client(IP4Lobby *const lobby, int tcp_sfd, struct sockaddr_in 
     IP4Client *new_client = malloc(sizeof(IP4Client));
     if (!new_client)
         goto ErrorHandler;
-
-    // FIXME
-    new_client->id = rand() % 100;
 
     construct_client_tcp_socket(new_client, tcp_sfd, tcp_addr);
     confirm_tcp_connection(new_client);

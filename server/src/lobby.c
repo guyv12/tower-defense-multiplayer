@@ -36,10 +36,11 @@ void init_IP4Lobby(IP4Lobby *const lobby, IP4Server *const server, int udp_port_
     pthread_mutex_init(&lobby->lobby_lock, NULL);
 
     init_clients_array(lobby);
+	lobby->client_count = 0;
     pthread_mutex_init(&lobby->clients_lock, NULL);
     
     init_eventq(&lobby->event_queue);
-    init_game_data(&lobby->game_data);
+    init_game_data(&lobby->game_data, MAX_CLIENTS);
 
     lobby->open = true;
 }
@@ -49,11 +50,12 @@ void clear_lobby(IP4Lobby *const lobby)
 {
     lobby->open = false;
 
-    pthread_join(lobby->minor_event_handler, NULL);
-    pthread_join(lobby->major_event_handler, NULL);
+    pthread_join(lobby->event_handler, NULL);
+    pthread_join(lobby->game_handler, NULL);
 
     // Close all client connections
 	tcp_broadcast(lobby, NULL);
+	lobby->client_count = 0;
     pthread_mutex_destroy(&lobby->clients_lock);
 
     /* clear_eventq */
@@ -70,30 +72,19 @@ void clear_lobby(IP4Lobby *const lobby)
 
 void launch_lobby(IP4Lobby *const lobby)
 {
-    lobby->lobby_ready = true;
-	pthread_cond_broadcast(&lobby->lobby_created);
+    pthread_create(&lobby->event_handler, NULL, handle_events, (void *)lobby);
+	pthread_create(&lobby->game_handler, NULL, handle_game, (void *)lobby);
 
-    pthread_create(&lobby->minor_event_handler, NULL, handle_minor_events, (void *)lobby);
-	pthread_create(&lobby->major_event_handler, NULL, handle_major_events, (void *)lobby);
+	hand_ids(lobby);
+
+	lobby->lobby_ready = true;
+	pthread_cond_broadcast(&lobby->lobby_created);
 
     tcp_broadcast(lobby, "START");
 }
 
 
-void *handle_minor_events(void *arg)
-{
-	IP4Lobby *const lobby = (IP4Lobby *const)arg;
-
-	while (lobby->open)
-	{
-		/* get udp event, process, broadcast */
-	}
-
-	return NULL;
-}
-
-
-void *handle_major_events(void *arg)
+void *handle_events(void *arg)
 {
 	IP4Lobby *const lobby = (IP4Lobby *const)arg;
 
@@ -101,13 +92,29 @@ void *handle_major_events(void *arg)
 	{
 		while (!empty(&lobby->event_queue))
 		{
-			process_event(withdraw(&lobby->event_queue), &lobby->game_data);
-
-			char *game_data = serialize_game_data(&lobby->game_data);
-			tcp_broadcast(lobby, game_data);
-
-			free(game_data);
+			Event event = withdraw(&lobby->event_queue);
+			char *event_data = process_event(event, &lobby->game_data);
+			
+			tcp_broadcast(lobby, event_data);
 		}
+	}
+
+	return NULL;
+}
+
+
+void *handle_game(void *arg)
+{
+	IP4Lobby *const lobby = (IP4Lobby *const)arg;
+
+	while (lobby->open)
+	{
+		update_game_data(&lobby->game_data);
+
+		char *game_data = position_data(&lobby->game_data);
+		udp_broadcast(lobby, game_data);
+
+		free(game_data);
 	}
 
 	return NULL;
@@ -118,32 +125,86 @@ void *handle_major_events(void *arg)
 
 int add_new_client(IP4Lobby *const lobby, IP4Client *const client)
 {
+	pthread_mutex_lock(&lobby->clients_lock);
+
 	for (int i = 0; i < MAX_CLIENTS; i++)
 	{
 		if (!lobby->clients[i])
 		{
 			lobby->clients[i] = client;
-
+			lobby->client_count++;
 			if (i == MAX_CLIENTS - 1)
+			{
+				pthread_mutex_unlock(&lobby->clients_lock);
                 return 1;
+			}
 
+			pthread_mutex_unlock(&lobby->clients_lock);
 			return 0;
 		}
 	}
 
 ErrorHandler:
+	pthread_mutex_unlock(&lobby->clients_lock);
+	return -1;
+}
+
+
+int get_client_index(IP4Lobby *const lobby, int client_id)
+{
+	pthread_mutex_lock(&lobby->clients_lock);
+
+	for (int i = 0; i < lobby->client_count; i++)
+	{
+		if (!lobby->clients[i])
+			continue;
+
+		if (lobby->clients[i]->id == client_id)
+		{
+			pthread_mutex_unlock(&lobby->clients_lock);
+			return i;
+		}
+	}
+
+ErrorHandler:
+	pthread_mutex_unlock(&lobby->clients_lock);
 	return -1;
 }
 
 
 //---------------------------------- Lobby Broadcasts ----------------------------------
 
+int hand_ids(IP4Lobby *const lobby)
+{
+	uint8_t id = 1;
+
+	for (int i = 0; i < lobby->client_count; i++)
+	{
+		if (!lobby->clients[i])
+			continue;
+
+		lobby->clients[i]->id = id++;
+
+		int sfd = lobby->clients[i]->tcp_sfd;
+		ssize_t amount_sent = send(sfd, &lobby->clients[i]->id, 1, 0);
+
+		if (amount_sent != 1)
+			goto ErrorHandler;
+	}
+
+	return 0;
+
+ErrorHandler:
+	return -1;
+}
+
+
 int tcp_broadcast(IP4Lobby *const lobby, const char *message)
 {
 	if (!message)
 		message = "END";
 		
-	for (int i = 0; i < MAX_CLIENTS; i++)
+	for (int i = 0; i < lobby->client_count; i++)
 	{
 		if (!lobby->clients[i])
 			continue;
@@ -169,7 +230,7 @@ int udp_broadcast(IP4Lobby *const lobby, const char *message)
 	if (!message)
 		goto ErrorHandler;
 		
-	for (int i = 0; i < MAX_CLIENTS; i++)
+	for (int i = 0; i < lobby->client_count; i++)
 	{
 		if (!lobby->clients[i])
 			continue;
