@@ -8,9 +8,10 @@ import java.io.OutputStream;
 import java.net.*;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.util.Arrays;
 
 
-public class GameConnection {
+public class Connection {
 
     /* Server data */
     private final InetAddress serverHost;
@@ -27,7 +28,9 @@ public class GameConnection {
     private Thread udpThread;
 
 
-    public GameConnection(String host, int port) throws Exception {
+    //----------------------- Constructors --------------------------
+
+    public Connection(String host, int port) throws Exception {
         this.serverHost = InetAddress.getByName(host);
         this.serverPort = port;
 
@@ -48,7 +51,18 @@ public class GameConnection {
     }
 
 
-    public void launchGameConnection(ExampleGame game) throws Exception {
+    //------------------- Initializer Functions ---------------------
+
+    public void launch(ExampleGame game) throws Exception {
+        this.tcpThread = new Thread(new TcpListener(tcpSocket, tcpIn, game));
+        this.udpThread = new Thread(new UdpListener(udpSocket, game));
+
+        this.tcpThread.start();
+        this.udpThread.start();
+    }
+
+
+    public void handshake() throws Exception {
         this.tcpSocket.connect(new InetSocketAddress(serverHost, serverPort));
         this.tcpIn = tcpSocket.getInputStream();
         this.tcpOut = tcpSocket.getOutputStream();
@@ -56,17 +70,12 @@ public class GameConnection {
 
         this.udpSocket.connect(new InetSocketAddress(InetAddress.getByName("172.17.204.123"), serverPort));
         connectUdpToServer();
-
-        this.tcpThread = new Thread(new TcpListener(tcpSocket, tcpIn, game));
-        this.udpThread = new Thread(new UdpListener(udpSocket, game));
-        this.tcpThread.start();
-        this.udpThread.start();
     }
 
 
     public void connectTcpToServer() throws Exception {
         /* get TCP_OK confirmation from the server */
-        byte[] response = getConfirmationResponse();
+        byte[] response = getConfirmationResponse(7);
 
         if (!new String(response).equals("TCP_OK\0"))
             throw new Exception("invalid server response: " + new String(response));
@@ -82,7 +91,7 @@ public class GameConnection {
         udpSocket.send(connInitializer);
         System.out.println("sent UDP init");
 
-        byte[] response = getConfirmationResponse();
+        byte[] response = getConfirmationResponse(7);
 
         if (!new String(response).equals("UDP_OK\0"))
             throw new Exception("invalid server response: " + new String(response));
@@ -91,12 +100,22 @@ public class GameConnection {
     }
 
 
-    public byte[] getConfirmationResponse() throws IOException {
-        byte[] response = new byte[7];
+    public void awaitStart() throws Exception {
+        byte[] response = getConfirmationResponse(5);
+
+        if (!new String(response).equals("START"))
+            throw new Exception("invalid server response: " + new String(response));
+
+        System.out.println("START RECEIVED");
+    }
+
+
+    public byte[] getConfirmationResponse(int expectedLength) throws IOException {
+        byte[] response = new byte[expectedLength];
         int totalRead = 0;
 
-        while (totalRead < 7) {
-            int bytesRead = tcpIn.read(response, totalRead, 7 - totalRead);
+        while (totalRead < expectedLength) {
+            int bytesRead = tcpIn.read(response, totalRead, expectedLength - totalRead);
             if (bytesRead == -1)
                 throw new IOException("Unexpected end of stream");
 
@@ -106,6 +125,8 @@ public class GameConnection {
         return response;
     }
 
+
+    //--------------------- Gameplay Functions ----------------------
 
     public void sendSpawn(int objId, short hp, int x, int y) throws IOException {
         ByteBuffer buffer = ByteBuffer.allocate(15); // 1 + 4 + 2 + 4 + 4 = 15 bytes

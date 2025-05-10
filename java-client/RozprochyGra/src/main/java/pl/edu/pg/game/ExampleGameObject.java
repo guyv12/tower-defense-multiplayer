@@ -10,19 +10,31 @@ public class ExampleGameObject {
 
     private int x;
     private int y;
+
+
+    private final int width;
+    private final int height;
     private final Color color;
 
 
-    public ExampleGameObject(int id, int x, int y, int hp, Color color) {
+    //----------------------- Constructors --------------------------
+
+    public ExampleGameObject(int id, int x, int y, int hp, int width, int height, Color color) {
         this.id = id;
 
         this.hp = hp;
 
         this.x = x;
         this.y = y;
+
+
+        this.width = 10;
+        this.height = 10;
         this.color = color;
     }
 
+
+    //---------------------- Getters Setters ------------------------
 
     public int getId() {
         return id;
@@ -55,5 +67,14 @@ public class ExampleGameObject {
 
     public void setY(int y) {
         this.y = y;
+    }
+
+
+    //------------------------- Functions ---------------------------
+
+    public void render(Graphics2D g) {
+        g.setColor(color);
+
+        g.fillRect(x, y, width, height);
     }
 }

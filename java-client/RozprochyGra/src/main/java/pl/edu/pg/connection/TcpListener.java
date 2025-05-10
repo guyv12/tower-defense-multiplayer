@@ -19,6 +19,8 @@ public class TcpListener implements Runnable {
     private final ExampleGame myGame;
 
 
+    //----------------------- Constructors --------------------------
+
     public TcpListener(Socket socket, InputStream in, ExampleGame game) {
         this.socket = socket;
         this.in = in;
@@ -26,37 +28,39 @@ public class TcpListener implements Runnable {
     }
 
 
+    //------------------------- Functions ---------------------------
+
     @Override
-public void run() {
-    try {
-        final int objSize = 14;
-        BufferedInputStream bin = new BufferedInputStream(in);
-        ByteArrayOutputStream messageBuffer = new ByteArrayOutputStream();
+    public void run() {
+        try {
+            final int objSize = 14;
+            BufferedInputStream bin = new BufferedInputStream(in);
+            ByteArrayOutputStream messageBuffer = new ByteArrayOutputStream();
 
-        byte[] tmp = new byte[1024];
-        int read;
+            byte[] tmp = new byte[1024];
+            int read;
 
-        while ((read = bin.read(tmp)) != -1) {
-            messageBuffer.write(tmp, 0, read);
-            byte[] fullData = messageBuffer.toByteArray();
+            while ((read = bin.read(tmp)) != -1) {
+                messageBuffer.write(tmp, 0, read);
+                byte[] fullData = messageBuffer.toByteArray();
 
-            int offset = 0;
-            while (fullData.length - offset >= objSize) {
-                byte[] singleObj = Arrays.copyOfRange(fullData, offset, offset + objSize);
-                parseIncomingData(singleObj);
-                offset += objSize;
+                int offset = 0;
+                while (fullData.length - offset >= objSize) {
+                    byte[] singleObj = Arrays.copyOfRange(fullData, offset, offset + objSize);
+                    parseIncomingData(singleObj);
+                    offset += objSize;
+                }
+
+                // Keep leftover bytes
+                messageBuffer.reset();
+                if (offset < fullData.length) {
+                    messageBuffer.write(fullData, offset, fullData.length - offset);
+                }
             }
-
-            // Keep leftover bytes
-            messageBuffer.reset();
-            if (offset < fullData.length) {
-                messageBuffer.write(fullData, offset, fullData.length - offset);
-            }
+        } catch (IOException e) {
+            throw new RuntimeException(e);
         }
-    } catch (IOException e) {
-        throw new RuntimeException(e);
     }
-}
 
 
 
@@ -71,7 +75,8 @@ public void run() {
             int x = buffer.getInt();
             int y = buffer.getInt();
 
-            ExampleGameObject obj = new ExampleGameObject(id, x, y, hp, myGame.getColor());
+            ExampleGameObject obj = new ExampleGameObject(id, x, y, hp,
+                    myGame.getCellSize(), myGame.getCellSize(), myGame.getColor());
             myGame.modifyGameData(obj);
         }
     }
