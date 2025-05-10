@@ -76,6 +76,7 @@ void launch_lobby(IP4Lobby *const lobby)
 	pthread_create(&lobby->game_handler, NULL, handle_game, (void *)lobby);
 
 	hand_ids(lobby);
+	hand_map(lobby);
 
 	lobby->lobby_ready = true;
 	pthread_cond_broadcast(&lobby->lobby_created);
@@ -173,6 +174,16 @@ ErrorHandler:
 
 
 //---------------------------------- Lobby Broadcasts ----------------------------------
+
+int hand_map(IP4Lobby *const lobby)
+{
+	char *map_data = serialize_game_map(&lobby->game_data.game_map);
+
+	tcp_broadcast(lobby, map_data);
+
+	free(map_data);
+}
+
 
 int hand_ids(IP4Lobby *const lobby)
 {

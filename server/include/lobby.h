@@ -89,6 +89,8 @@ void *handle_game(void *arg);
 
 int hand_ids(IP4Lobby *const lobby);
 
+int hand_map(IP4Lobby *const lobby);
+
 int tcp_broadcast(IP4Lobby *const lobby, const char *message);
 
 int udp_broadcast(IP4Lobby *const lobby, const char *message);

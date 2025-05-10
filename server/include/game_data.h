@@ -65,6 +65,8 @@ typedef struct GameMap GameMap;
 
 struct GameMap
 {
+    uint32_t size;
+
     Coord spawn_point;
     Coord end_point;
 
@@ -75,6 +77,7 @@ struct GameMap
     Coord *build_spots;
 };
 
+int get_size(GameMap *const game_map, FILE *map_file);
 
 int get_path_length(GameMap *const game_map, FILE *map_file);
 
@@ -87,6 +90,8 @@ int get_build_spots(GameMap *const game_map, FILE *map_file);
 void init_game_map(GameMap *const game_map, const char *const file_path);
 
 void clear_game_map(GameMap *const game_map);
+
+char *serialize_game_map(GameMap *const game_map);
 
 
 //--------------------------- Game Data Struct -------------------------------
