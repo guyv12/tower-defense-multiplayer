@@ -1,6 +1,7 @@
 package pl.edu.pg.panels;
 
 import pl.edu.pg.connection.Connection;
+import pl.edu.pg.game.towerdefense.Camera;
 import pl.edu.pg.game.towerdefense.records.GameConfig;
 import pl.edu.pg.game.towerdefense.TowerDefenseGame;
 
@@ -24,7 +25,7 @@ public class GamePanel extends JPanel {
 
 
     public void startGame(GameConfig config, Connection connection) {
-        game = new TowerDefenseGame(config, connection);
+        game = new TowerDefenseGame(config, new Camera(getWidth(), getHeight()), connection);
         this.addKeyListener(game);
         this.requestFocusInWindow();
         repaintTimer.start();

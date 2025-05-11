@@ -24,6 +24,6 @@ public enum Tile {
 
     public void render(Graphics2D g, int x, int y, int size) {
         g.setColor(color);
-        g.fillRect(x, y, size, size);
+        g.fillRect(x * size, y * size, size, size);
     }
 }

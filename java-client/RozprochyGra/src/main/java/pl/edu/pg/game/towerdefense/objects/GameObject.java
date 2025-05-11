@@ -28,8 +28,8 @@ public abstract class GameObject {
         this.y = y;
 
 
-        this.width = 10;
-        this.height = 10;
+        this.width = width;
+        this.height = height;
         this.color = color;
     }
 

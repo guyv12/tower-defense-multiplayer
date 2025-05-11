@@ -13,6 +13,7 @@ public class TowerDefenseGame implements KeyListener {
 
     private final int playerId;
     private final GridMap map;
+    private final Camera camera;
 
     private final Map<Integer, PlayerState> playerStates;
     private PlayerState currentState;
@@ -22,13 +23,15 @@ public class TowerDefenseGame implements KeyListener {
 
     //----------------------- Constructors --------------------------
 
-    public TowerDefenseGame(GameConfig config, Connection connection) {
+    public TowerDefenseGame(GameConfig config, Camera camera, Connection connection) {
         this.playerId = config.playerId();
         this.map = config.map();
 
+        this.camera = camera;
+
         this.playerStates = new HashMap<>();
         for (int player = 1; player <= 4; player++) {
-            this.playerStates.put(playerId, new PlayerState());
+            this.playerStates.put(player, new PlayerState(player));
         }
 
         this.currentState = playerStates.get(playerId);
@@ -40,8 +43,10 @@ public class TowerDefenseGame implements KeyListener {
     //---------------------- Render Functions -----------------------
 
     public void render(Graphics2D g) {
+        g.translate(-camera.getX(), -camera.getY());
         map.render(g);
         currentState.render(g);
+        g.translate(camera.getX(), camera.getY());
     }
 
 

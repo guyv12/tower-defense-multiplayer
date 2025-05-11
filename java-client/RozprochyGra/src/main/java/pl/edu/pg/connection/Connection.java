@@ -138,7 +138,7 @@ public class Connection {
         int playerId = in.readUnsignedByte();
         int gridSize = in.readInt();
 
-        GridMap map = new GridMap(gridSize, 10);
+        GridMap map = new GridMap(gridSize, 30);
 
         int spawnX = in.readInt();
         int spawnY = in.readInt();
@@ -165,25 +165,21 @@ public class Connection {
 
 
     public void sendSpawn(int objId, short hp, int x, int y) throws IOException {
-        ByteBuffer buffer = ByteBuffer.allocate(15); // 1 + 4 + 2 + 4 + 4 = 15 bytes
+        ByteBuffer buffer = ByteBuffer.allocate(3); // 1 + 2 = 3 bytes
         buffer.order(ByteOrder.BIG_ENDIAN);
 
         buffer.put((byte)'S');
-        buffer.putInt(objId);
         buffer.putShort(hp);
-        buffer.putInt(x);
-        buffer.putInt(y);
 
         tcpOut.write(buffer.array());
     }
 
-    public void sendKill(int attackerId, int attackedId, short dmgVal) throws IOException {
-        ByteBuffer buffer = ByteBuffer.allocate(11); // 1 + 4 + 4 + 2 = 11 bytes
+    public void sendDamage(int killId, short dmgVal) throws IOException {
+        ByteBuffer buffer = ByteBuffer.allocate(7); // 1 + 4 + 2 = 7 bytes
         buffer.order(ByteOrder.BIG_ENDIAN);
 
-        buffer.put((byte)'D');
-        buffer.putInt(attackerId);
-        buffer.putInt(attackedId);
+        buffer.put((byte)'K');
+        buffer.putInt(killId);
         buffer.putShort(dmgVal);
 
         tcpOut.write(buffer.array());

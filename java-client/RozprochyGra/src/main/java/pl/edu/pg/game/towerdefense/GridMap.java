@@ -32,11 +32,11 @@ public class GridMap {
             for (int x = 0; x < gridSize; x++)
                 tiles[y][x] = Tile.EMPTY;
 
-        tiles[spawnY][spawnX] = Tile.SPAWN;
-        tiles[endY][endX] = Tile.END;
-
         for (Coord c : path)
             tiles[c.y()][c.x()] = Tile.PATH;
+
+        tiles[spawnY][spawnX] = Tile.SPAWN;
+        tiles[endY][endX] = Tile.END;
 
         for (Coord c : buildSpots)
             tiles[c.y()][c.x()] = Tile.TOWER_PLACEMENT;

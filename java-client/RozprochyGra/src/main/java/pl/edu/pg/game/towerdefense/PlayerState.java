@@ -1,11 +1,14 @@
 package pl.edu.pg.game.towerdefense;
 
 import pl.edu.pg.game.towerdefense.objects.*;
+import pl.edu.pg.game.towerdefense.records.PlayerInfo;
 
 import java.awt.*;
 import java.util.ArrayList;
 
 public class PlayerState {
+
+    private PlayerInfo playerInfo;
 
     private int playerHp;
 
@@ -16,7 +19,9 @@ public class PlayerState {
 
     //----------------------- Constructors --------------------------
 
-    PlayerState() {
+    PlayerState(int playerId) {
+        playerInfo = new PlayerInfo(playerId);
+
         this.playerHp = 10;
         this.enemies = new ArrayList<>();
         this.towers = new ArrayList<>();
@@ -35,11 +40,19 @@ public class PlayerState {
     //---------------------- Render Functions -----------------------
 
     public void render(Graphics2D g) {
+        renderSymbol(g);
+
         for (Enemy enemy : enemies)
             enemy.render(g);
 
         for (Tower tower : towers)
             tower.render(g);
+    }
+
+
+    private void renderSymbol(Graphics2D g) {
+        g.setColor(playerInfo.playerColor());
+        g.fillOval(1200, 50, 50, 50);
     }
 
 
