@@ -10,7 +10,7 @@ typedef enum EVENT_TYPE EVENT_TYPE;
 enum EVENT_TYPE
 {
     SPAWN_UNIT,
-    KILL_UNIT,
+    DAMAGE_UNIT,
     BUILD_TOWER,
 
     END,
@@ -36,17 +36,19 @@ typedef struct SpawnArgs SpawnArgs;
 struct SpawnArgs
 {
     uint32_t player_id;
-    /* Unit type? */
+    
+    uint16_t unit_type;
 };
 
 
-typedef struct KillArgs KillArgs;
+typedef struct DamageArgs DamageArgs;
 
-struct KillArgs
+struct DamageArgs
 {
     uint32_t player_id;
 
     uint32_t obj_id;
+    uint16_t dmg_val;
 };
 
 
@@ -69,7 +71,7 @@ int allocate_args(Event *const event);
 
 void init_spawn_args(SpawnArgs *spawn_args, const char *const buffer);
 
-void init_kill_args(KillArgs *kill_args, const char *const buffer);
+void init_damage_args(DamageArgs *kill_args, const char *const buffer);
 
 int init_args(Event *const event, const char *const buffer);
 
@@ -79,10 +81,12 @@ void clear_event(Event event);
 
 char *process_event(Event event, GameData *const game_data);
 
-void handle_spawn(SpawnArgs *args, GameData *const game_data, char *evnt_msg);
+void handle_spawn(Event event, GameData *const game_data, char *evnt_msg);
 
-void handle_build(BuildArgs *args, GameData *const game_data, char * evnt_msg);
+void handle_build(Event event, GameData *const game_data, char * evnt_msg);
 
-void handle_kill(KillArgs *args, GameData *const game_data, char *evnt_msg);
+void handle_damage(Event event, GameData *const game_data, char *evnt_msg);
+
+void build_spawn_message(const GameObject *const new_object, char *evnt_msg);
 
 #endif

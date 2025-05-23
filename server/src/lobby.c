@@ -51,7 +51,8 @@ void clear_lobby(IP4Lobby *const lobby)
     lobby->open = false;
 
     pthread_join(lobby->event_handler, NULL);
-    pthread_join(lobby->game_handler, NULL);
+	pthread_join(lobby->gold_handler, NULL);
+    pthread_join(lobby->position_handler, NULL);
 
     // Close all client connections
 	tcp_broadcast(lobby, NULL);
@@ -73,7 +74,8 @@ void clear_lobby(IP4Lobby *const lobby)
 void launch_lobby(IP4Lobby *const lobby)
 {
     pthread_create(&lobby->event_handler, NULL, handle_events, (void *)lobby);
-	pthread_create(&lobby->game_handler, NULL, handle_game, (void *)lobby);
+	pthread_create(&lobby->gold_handler, NULL, handle_gold, (void *)lobby);
+	pthread_create(&lobby->position_handler, NULL, handle_positions, (void *)lobby);
 
 	hand_ids(lobby);
 	hand_map(lobby);
@@ -104,15 +106,33 @@ void *handle_events(void *arg)
 }
 
 
-void *handle_game(void *arg)
+void *handle_gold(void *arg)
 {
 	IP4Lobby *const lobby = (IP4Lobby *const)arg;
 
 	while (lobby->open)
 	{
-		update_game_data(&lobby->game_data);
+		update_gold(&lobby->game_data);
 
-		char *game_data = position_data(&lobby->game_data);
+		char *gold_data = serialize_gold_data(&lobby->game_data);
+		tcp_broadcast(lobby, gold_data);
+
+		free(gold_data);
+	}
+
+	return NULL;
+}
+
+
+void *handle_positions(void *arg)
+{
+	IP4Lobby *const lobby = (IP4Lobby *const)arg;
+
+	while (lobby->open)
+	{
+		update_positions(&lobby->game_data);
+
+		char *game_data = serialize_position_data(&lobby->game_data);
 		udp_broadcast(lobby, game_data);
 
 		free(game_data);
@@ -274,5 +294,23 @@ int udp_broadcast(IP4Lobby *const lobby, const char *message)
 
 ErrorHandler:
 	pthread_mutex_unlock(&lobby->udp_lock);
+	return -1;
+}
+
+
+int send_tcp(IP4Client *client_conn, const char *message)
+{
+	if (!message)
+		message = "END";
+
+	int sfd = client_conn->tcp_sfd;
+	ssize_t amount_sent = send(sfd, message, strlen(message), 0);
+
+	if (amount_sent != strlen(message))
+		goto ErrorHandler;
+
+	return 0;
+
+ErrorHandler:
 	return -1;
 }

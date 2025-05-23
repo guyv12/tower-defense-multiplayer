@@ -6,21 +6,26 @@
 #include <stdint.h>
 #include <pthread.h>
 
+#define MAX_GOLD 200
+
 //-------------------------- Game Object Struct ------------------------------
 
 typedef struct GameObject GameObject;
 
 struct GameObject
 {
-    // only for server's internal use
-    int owner_id;
+    uint8_t owner_id;
 
     uint32_t id;
     
+    uint16_t hp;
+
     int32_t x;
     int32_t y;
 };
 
+
+void init_stats(GameObject *const new_object, int unit_type);
 
 char *serialize_game_object(const GameObject *const game_obj);
 
@@ -103,10 +108,14 @@ typedef struct GameData GameData;
 
 struct GameData
 {
+    uint32_t obj_id_tagger;
+    pthread_mutex_t obj_id_tagger_lock;
+
     int player_count;
 
-    int *player_hps;
-    GameVector *player_maps;
+    int *players_hps;
+    uint16_t *players_gold;
+    GameVector *players_maps;
 
     GameMap game_map;
 };
@@ -114,8 +123,16 @@ struct GameData
 
 void init_game_data(GameData *const game_data, int player_count);
 
-void update_game_data(GameData *const game_data);
+void clear_game_data(GameData *const game_data);
 
-char *position_data(const GameData *const game_data);
+int get_new_id(GameData *const game_data);
+
+void update_gold(GameData *const game_data);
+
+void update_positions(GameData *const game_data);
+
+char *serialize_gold_data(const GameData *const game_data);
+
+char *serialize_position_data(const GameData *const game_data);
 
 #endif

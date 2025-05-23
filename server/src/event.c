@@ -21,8 +21,8 @@ void get_type(Event *const event, const char *const buffer)
             event->type = SPAWN_UNIT;
             break;
 
-        case 'K':
-            event->type = KILL_UNIT;
+        case 'D':
+            event->type = DAMAGE_UNIT;
             break;
 
         case 'B':
@@ -47,8 +47,8 @@ int allocate_args(Event *const event)
             event->args = malloc(sizeof(SpawnArgs));
             break;
 
-        case KILL_UNIT:
-            event->args = malloc(sizeof(KillArgs));
+        case DAMAGE_UNIT:
+            event->args = malloc(sizeof(DamageArgs));
             break;
 
         case BUILD_TOWER:
@@ -82,7 +82,7 @@ void init_spawn_args(SpawnArgs *spawn_args, const char *const buffer)
 }
 
 
-void init_kill_args(KillArgs *kill_args, const char *const buffer)
+void init_damage_args(DamageArgs *kill_args, const char *const buffer)
 {
     uint32_t tmpu32;
 
@@ -120,9 +120,9 @@ int init_args(Event *const event, const char *const buffer)
             init_spawn_args(spawn_args, buffer);
             break;
 
-        case KILL_UNIT:
-            KillArgs *kill_args = (KillArgs *)event->args;
-            init_kill_args(kill_args, buffer);
+        case DAMAGE_UNIT:
+            DamageArgs *damage_args = (DamageArgs *)event->args;
+            init_damage_args(damage_args, buffer);
             break;
 
         case BUILD_TOWER:
@@ -169,7 +169,7 @@ void clear_event(Event event)
 char *process_event(Event event, GameData *const game_data)
 {
     static char evnt_msg[64];
-    evnt_msg[0] = '\0';
+    memset(evnt_msg, 0, 64);
 
     if (!event.args)
         event.type = BROKEN;
@@ -177,18 +177,15 @@ char *process_event(Event event, GameData *const game_data)
     switch(event.type)
     {
         case SPAWN_UNIT:
-            SpawnArgs *spawn_args = (SpawnArgs *)event.args;
-            handle_spawn(spawn_args, game_data, evnt_msg);
+            handle_spawn(event, game_data, evnt_msg);
             break;
 
-        case KILL_UNIT:
-            KillArgs *kill_args = (KillArgs *)event.args;
-            handle_kill(kill_args, game_data, evnt_msg);
+        case DAMAGE_UNIT:
+            handle_damage(event, game_data, evnt_msg);
             break;
 
         case BUILD_TOWER:
-            BuildArgs *build_args = (BuildArgs *)event.args;
-            handle_build(build_args, game_data, evnt_msg);
+            handle_build(event, game_data, evnt_msg);
             break;
 
         case END:
@@ -206,30 +203,49 @@ char *process_event(Event event, GameData *const game_data)
 }
 
 
-void handle_spawn(SpawnArgs *args, GameData *const game_data, char *evnt_msg)
+void handle_spawn(Event event, GameData *const game_data, char *evnt_msg)
 {
+    SpawnArgs *spawn_args = (SpawnArgs *)event.args;
+
     GameObject *new_obj = (GameObject *)malloc(sizeof(GameObject));
-    //new_obj->owner_id;
+
+    // id's
+    new_obj->owner_id = event.client_id;
+    new_obj->id = get_new_id(game_data);
+
+    // hp and speed
+    init_stats(new_obj, spawn_args->unit_type);
+
+    // position
     new_obj->x = game_data->game_map.spawn_point.x;
     new_obj->y = game_data->game_map.spawn_point.y;
 
     for (int i = 0; i < game_data->player_count; i++)
     {
-        // avoid the maker
-        push_back(&game_data->player_maps[i], new_obj);
+        if (event.client_id != i)
+            push_back(&game_data->players_maps[i], new_obj);
     }
 
-    evnt_msg; // = 'S'+int32_t x + int32_t y + 
+    build_spawn_message(new_obj, evnt_msg);
 }
 
 
-void handle_build(BuildArgs *args, GameData *const game_data, char *evnt_msg)
+void handle_build(Event event, GameData *const game_data, char *evnt_msg)
 {
 
 }
 
 
-void handle_kill(KillArgs *args, GameData *const game_data, char *evnt_msg)
+void handle_damage(Event event, GameData *const game_data, char *evnt_msg)
 {
 
+}
+
+
+void build_spawn_message(const GameObject *const new_object, char *evnt_msg)
+{
+    evnt_msg[0] = 'S';
+    char *serialized = serialize_game_object(new_object);
+
+    memcpy(evnt_msg + 1, serialized, 15);
 }

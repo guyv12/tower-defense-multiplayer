@@ -50,8 +50,11 @@ struct IP4Lobby
     EventQueue event_queue;
     GameData game_data;
 
+    /* player initiated events */
     pthread_t event_handler;
-    pthread_t game_handler;
+    /* internal game events */
+    pthread_t gold_handler;
+    pthread_t position_handler;
 };
 
 
@@ -81,9 +84,14 @@ int get_client_index(IP4Lobby *const lobby, int client_id);
 
 //------- Lobby Threads --------
 
+/* handle player initiated events - broadcast over tcp */
 void *handle_events(void *arg);
 
-void *handle_game(void *arg);
+/* each second give 1 gold to each player - sends data over tcp */
+void *handle_gold(void *arg);
+
+/* constantly updates the positions of the monsters - broadcast over udp */
+void *handle_positions(void *arg);
 
 //------ Lobby Broadcasts ------
 
@@ -94,5 +102,7 @@ int hand_map(IP4Lobby *const lobby);
 int tcp_broadcast(IP4Lobby *const lobby, const char *message);
 
 int udp_broadcast(IP4Lobby *const lobby, const char *message);
+
+int send_tcp(IP4Client *client_conn, const char *message);
 
 #endif
