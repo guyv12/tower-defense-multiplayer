@@ -1,1 +1,1 @@
-Distributed Processing university project
+This project implements the multiplayer concurrent tower defense game
