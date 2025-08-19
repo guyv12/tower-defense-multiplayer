@@ -1,0 +1,23 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Build Game Server",
+      "type": "shell",
+      "command": "gcc",
+      "args": [
+                "main.c",
+                "src/*.c",
+                "-Iinclude",
+                "-o",
+                "target/app"
+      ],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": ["$gcc"],
+      "detail": "Compile server including headers, and libs"
+    }
+  ]
+}

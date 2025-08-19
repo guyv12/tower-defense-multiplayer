@@ -61,4 +61,5 @@ int accept_and_launch(IP4Server *const server);
 int init_accepted_connection(IP4Server *const server,  IP4Client **client, int client_sfd, struct sockaddr_in client_addr);
 
 int launch_client_thread(IP4Client *const client);
+
 #endif
