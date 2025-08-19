@@ -18,6 +18,26 @@
       },
       "problemMatcher": ["$gcc"],
       "detail": "Compile server including headers, and libs"
+    },
+    {
+      "label": "Build Game Server (Debug)",
+      "type": "shell",
+      "command": "gcc",
+      "args": [
+        "main.c",
+        "src/*.c",
+        "-Iinclude",
+        "-g",
+        "-O0",
+        "-o",
+        "target/app_debug"
+      ],
+      "group": {
+        "kind": "build",
+        "isDefault": false
+      },
+      "problemMatcher": ["$gcc"],
+      "detail": "Compile server with debug symbols"
     }
   ]
 }
