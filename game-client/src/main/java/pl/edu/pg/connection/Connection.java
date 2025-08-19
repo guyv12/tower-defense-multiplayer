@@ -72,7 +72,7 @@ public class Connection {
         this.tcpOut = tcpSocket.getOutputStream();
         connectTcpToServer();
 
-        this.udpSocket.connect(new InetSocketAddress(InetAddress.getByName("172.17.204.123"), serverPort));
+        this.udpSocket.connect(new InetSocketAddress(serverHost, serverPort));
         connectUdpToServer();
     }
 
