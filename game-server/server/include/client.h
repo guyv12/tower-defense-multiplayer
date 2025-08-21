@@ -24,7 +24,7 @@ typedef struct IP4Client IP4Client;
 struct IP4Client
 {
     /* To act against false packets */
-    uint8_t id;
+    int32_t id;
 
     /* TCP Socket File Descriptor */
     int tcp_sfd;

@@ -1,7 +1,7 @@
 #ifndef EVENT_H
 #define EVENT_H
 
-#include "game_data.h"
+#include "game_data_c_api.h"
 
 //------------------------------ Event Struct --------------------------------
 
@@ -87,6 +87,6 @@ void handle_build(Event event, GameData *const game_data, char * evnt_msg);
 
 void handle_damage(Event event, GameData *const game_data, char *evnt_msg);
 
-void build_spawn_message(const GameObject *const new_object, char *evnt_msg);
+// void build_spawn_message(const GameObject *const new_object, char *evnt_msg);
 
 #endif

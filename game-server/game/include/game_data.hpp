@@ -14,7 +14,7 @@ typedef struct GameObject GameObject;
 
 struct GameObject
 {
-    uint8_t owner_id;
+    int32_t owner_id;
 
     uint32_t id;
     

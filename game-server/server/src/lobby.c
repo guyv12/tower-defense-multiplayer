@@ -40,7 +40,7 @@ void init_IP4Lobby(IP4Lobby *const lobby, IP4Server *const server, int udp_port_
     pthread_mutex_init(&lobby->clients_lock, NULL);
     
     init_eventq(&lobby->event_queue);
-    init_game_data(&lobby->game_data, MAX_CLIENTS);
+    //init_game_data(&lobby->game_data, MAX_CLIENTS);
 
     lobby->open = true;
 }
@@ -93,10 +93,11 @@ void *handle_events(void *arg)
 
 	while (lobby->open)
 	{
+		// TODO: change to pthread_cond_t
 		while (!empty(&lobby->event_queue))
 		{
 			Event event = withdraw(&lobby->event_queue);
-			char *event_data = process_event(event, &lobby->game_data);
+			char *event_data = process_event(event, lobby->game_data);
 			
 			tcp_broadcast(lobby, event_data);
 		}
@@ -112,12 +113,12 @@ void *handle_gold(void *arg)
 
 	while (lobby->open)
 	{
-		update_gold(&lobby->game_data);
+		//update_gold(&lobby->game_data);
 
-		char *gold_data = serialize_gold_data(&lobby->game_data);
-		tcp_broadcast(lobby, gold_data);
+		//char *gold_data = serialize_gold_data(&lobby->game_data);
+		//tcp_broadcast(lobby, gold_data);
 
-		free(gold_data);
+		//free(gold_data);
 	}
 
 	return NULL;
@@ -130,12 +131,12 @@ void *handle_positions(void *arg)
 
 	while (lobby->open)
 	{
-		update_positions(&lobby->game_data);
+		//update_positions(&lobby->game_data);
 
-		char *game_data = serialize_position_data(&lobby->game_data);
-		udp_broadcast(lobby, game_data);
+		//char *game_data = serialize_position_data(&lobby->game_data);
+		//udp_broadcast(lobby, game_data);
 
-		free(game_data);
+		//free(game_data);
 	}
 
 	return NULL;
@@ -197,33 +198,34 @@ ErrorHandler:
 
 int hand_map(IP4Lobby *const lobby)
 {
-	size_t buffer_size;
-	char *map_data = serialize_game_map(&lobby->game_data.game_map, &buffer_size);
+// 	size_t buffer_size;
+// 	char *map_data = serialize_game_map(&lobby->game_data.game_map, &buffer_size);
 
-	for (int i = 0; i < lobby->client_count; i++)
-	{
-		if (!lobby->clients[i])
-			continue;
+// 	for (int i = 0; i < lobby->client_count; i++)
+// 	{
+// 		if (!lobby->clients[i])
+// 			continue;
 
-		int sfd = lobby->clients[i]->tcp_sfd;
-		ssize_t amount_sent = send(sfd, map_data, buffer_size, 0);
+// 		int sfd = lobby->clients[i]->tcp_sfd;
+// 		ssize_t amount_sent = send(sfd, map_data, buffer_size, 0);
 
-		if (amount_sent != 1)
-			goto ErrorHandler;
-	}
+// 		if (amount_sent != 1)
+// 			goto ErrorHandler;
+// 	}
 
-	free(map_data);
-	return 0;
+// 	free(map_data);
+// 	return 0;
 
-ErrorHandler:
-	free(map_data);
-	return -1;
+// ErrorHandler:
+// 	free(map_data);
+// 	return -1;
 }
 
 
 int hand_ids(IP4Lobby *const lobby)
 {
-	uint8_t id = 1;
+	//TODO id tagging better?
+	int32_t id = 1;
 
 	for (int i = 0; i < lobby->client_count; i++)
 	{
@@ -233,7 +235,7 @@ int hand_ids(IP4Lobby *const lobby)
 		lobby->clients[i]->id = id++;
 
 		int sfd = lobby->clients[i]->tcp_sfd;
-		ssize_t amount_sent = send(sfd, &lobby->clients[i]->id, 1, 0);
+		ssize_t amount_sent = send(sfd, &lobby->clients[i]->id, sizeof(int32_t), 0);
 
 		if (amount_sent != 1)
 			goto ErrorHandler;

@@ -3,7 +3,7 @@
 
 #include "socket_util.h"
 #include "eventq.h"
-#include "game_data.h"
+#include "game_data_c_api.h"
 
 #include <stdbool.h>
 #include <pthread.h>
@@ -48,7 +48,7 @@ struct IP4Lobby
 
     /* Game-related structures */
     EventQueue event_queue;
-    GameData game_data;
+    GameData *game_data;
 
     /* player initiated events */
     pthread_t event_handler;
@@ -76,7 +76,7 @@ void launch_lobby(IP4Lobby *const lobby);
 //----- Lobby Clients Array ----
 
 /* Adds new client connection to the lobby. Returns 0 on success,
-   returns 1 on success, and lobby ready to launch, returns -1 on failure*/
+   returns 1 on success, and lobby ready to launch, returns -1 on failure. */
 int add_new_client(IP4Lobby *const lobby, IP4Client *const client);
 
 int get_client_index(IP4Lobby *const lobby, int client_id);
@@ -84,23 +84,27 @@ int get_client_index(IP4Lobby *const lobby, int client_id);
 
 //------- Lobby Threads --------
 
-/* handle player initiated events - broadcast over tcp */
+/* Handle player initiated events - broadcast over tcp. */
 void *handle_events(void *arg);
 
-/* each second give 1 gold to each player - sends data over tcp */
+/* Each second give 1 gold to each player - sends data over tcp. */
 void *handle_gold(void *arg);
 
-/* constantly updates the positions of the monsters - broadcast over udp */
+/* Constantly updates the positions of the monsters - broadcast over udp. */
 void *handle_positions(void *arg);
 
 //------ Lobby Broadcasts ------
 
+/* Initialize player's ids (colors), and send this data to them over tcp. */
 int hand_ids(IP4Lobby *const lobby);
 
+/* Send the chosen game-map binary data to all players over tcp. */
 int hand_map(IP4Lobby *const lobby);
 
+/* Broadcast the message over tcp to all lobby clients. If message field is empty default to 'END'. */
 int tcp_broadcast(IP4Lobby *const lobby, const char *message);
 
+/* Broadcast the message using udp to all lobby clients. If message field is empty default to 'END'. */
 int udp_broadcast(IP4Lobby *const lobby, const char *message);
 
 int send_tcp(IP4Client *client_conn, const char *message);

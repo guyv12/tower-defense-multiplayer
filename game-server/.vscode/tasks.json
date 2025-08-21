@@ -4,29 +4,36 @@
     {
       "label": "Build Game Server",
       "type": "shell",
-      "command": "gcc",
+      "command": "g++",   // use g++ so it links stdc++
       "args": [
-                "main.c",
-                "src/*.c",
-                "-Iinclude",
-                "-o",
-                "target/app"
+        "main.cpp",
+        "game/src/*.c",
+        "game/src/*.cpp",
+        "-Igame/include",
+        "server/src/*.c",
+        "-Iserver/include",
+        "-o",
+        "target/app",
+        "-pthread"
       ],
       "group": {
         "kind": "build",
         "isDefault": true
       },
       "problemMatcher": ["$gcc"],
-      "detail": "Compile server including headers, and libs"
+      "detail": "Compile C server and C++ game logic together"
     },
     {
       "label": "Build Game Server (Debug)",
       "type": "shell",
-      "command": "gcc",
+      "command": "g++",
       "args": [
-        "main.c",
-        "src/*.c",
-        "-Iinclude",
+        "main.cpp",
+        "game/src/*.c",
+        "game/src/*.cpp",
+        "-Igame/include",
+        "server/src/*.c",
+        "-Iserver/include",
         "-g",
         "-O0",
         "-o",
@@ -37,7 +44,7 @@
         "isDefault": false
       },
       "problemMatcher": ["$gcc"],
-      "detail": "Compile server with debug symbols"
+      "detail": "Compile C server and C++ game logic, with debug symbols"
     }
   ]
 }
