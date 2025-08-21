@@ -3,7 +3,7 @@
 
 #include "socket_util.h"
 #include "eventq.h"
-#include "game_data_c_api.h"
+#include "game_c_api.h"
 
 #include <stdbool.h>
 #include <pthread.h>

@@ -1,7 +1,7 @@
 #ifndef EVENT_H
 #define EVENT_H
 
-#include "game_data_c_api.h"
+#include "game_c_api.h"
 
 //------------------------------ Event Struct --------------------------------
 

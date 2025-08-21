@@ -1,6 +1,9 @@
 # Build game logic as a static library
 add_library(game STATIC
     src/game_data.cpp
+    src/game_map.cpp
+    src/game_object.cpp
+    src/game_vector.cpp
 )
 
 # Include paths for game headers
