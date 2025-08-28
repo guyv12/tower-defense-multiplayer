@@ -20,7 +20,8 @@ class GameMap
 {
     private:
 
-        int32_t size;
+        int32_t width;
+        int32_t length;
 
         Coord spawn_point;
         Coord end_point;
@@ -28,32 +29,34 @@ class GameMap
         int32_t path_length;
         std::vector<Coord> path;
 
-        int32_t build_spots_count;
+        int32_t build_count;
         std::vector<Coord> build_spots;
 
     public:
 
-        GameMap();
+        GameMap(const char *const map_file_path);
 
         ~GameMap();
 };
 
 
-/* Receives size input from a binary map file. Returns size on success, returns -1 on failure */
-int32_t get_size(FILE *map_file);
+/* Receives width input from a binary map file. Returns size on success, returns -1 on failure. */
+int32_t get_width(FILE *map_file);
 
-/* Receives path_length input from a binary map file. Returns size on success, returns -1 on failure */
+/* Receives length input from a binary map file. Returns size on success, returns -1 on failure. */
+int32_t get_length(FILE *map_file);
+
+/* Receives path_length input from a binary map file. Returns size on success, returns -1 on failure. */
 int get_path_length(FILE *map_file);
 
-int get_path(GameMap *const game_map, FILE *map_file);
+/* Initializes path fields read from a map file. Returns 0 on success, returns -1 on failure. */
+int init_path(std::vector<Coord>& const path, int32_t path_length, FILE *map_file);
 
-int get_build_spots_count(GameMap *const game_map, FILE *map_file);
+/* Receives build_count input from a binary map file. Returns size on success, returns -1 on failure. */
+int32_t get_build_count(int32_t path_length, FILE *map_file);
 
-int get_build_spots(GameMap *const game_map, FILE *map_file);
-
-void init_game_map(GameMap *const game_map, const char *const file_path);
-
-void clear_game_map(GameMap *const game_map);
+/* Initializes build spot fields read from a map file. Returns 0 on success, returns -1 on failure. */
+int init_build_spots(int32_t path_length, const std::vector<Coord>& build_spots, int32_t build_count, FILE *map_file);
 
 char *serialize_game_map(GameMap *const game_map, size_t *out_size);
 

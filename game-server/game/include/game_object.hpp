@@ -26,6 +26,8 @@ class GameObject
         GameObject(int32_t owner_id, std::string type);
 
         ~GameObject();
+
+        int32_t get_id() const { return id; }
 };
 
 #endif

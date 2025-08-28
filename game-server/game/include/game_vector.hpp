@@ -25,6 +25,8 @@ class GameVector
         void push_back(GameObject *obj);
 
         void remove(GameObject *obj);
+
+        GameObject *get(int32_t obj_id);
 };
 
 #endif

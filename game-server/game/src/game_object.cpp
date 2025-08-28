@@ -2,10 +2,8 @@
 
 //--------------------------- Game Object Class ------------------------------
 
-GameObject::GameObject(int32_t owner_id, std::string type)
+GameObject::GameObject(int32_t owner_id, std::string type) : owner_id(owner_id)
 {
-    this->owner_id = owner_id;
-
     //TODO
     this->id;
     this->hp;
