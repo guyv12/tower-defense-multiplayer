@@ -5,6 +5,10 @@
 #include <cstdint>
 #include <vector>
 
+#ifndef DEFAULT_MAP_PATH
+#define DEFAULT_MAP_PATH "."
+#endif
+
 //---------------------------- Game Map Class -----------------------------
 
 typedef struct Coord Coord;

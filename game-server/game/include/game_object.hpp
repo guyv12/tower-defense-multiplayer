@@ -27,7 +27,11 @@ class GameObject
 
         ~GameObject();
 
-        int32_t get_id() const { return id; }
+        int32_t get_owner_id()  const { return owner_id; }
+        int32_t get_id()        const { return id; }
+        int32_t get_hp();
+        int32_t get_x();
+        int32_t get_y();
 };
 
 #endif

@@ -64,3 +64,12 @@ GameObject *GameVector::get(int32_t obj_id)
 
     return result;
 }
+
+
+void GameVector::update_game_state()
+{
+    // for (GameObject *enemy : enemies)
+    // {
+    //     enemy.update_position();
+    // }
+}

@@ -1,3 +1,8 @@
+target_compile_definitions(game PUBLIC
+    DEFAULT_MAP_PATH="${CMAKE_SOURCE_DIR}/utils/game.map"
+)
+
+
 # Build game logic as a static library
 add_library(game STATIC
     src/game_data.cpp

@@ -27,6 +27,8 @@ class GameVector
         void remove(GameObject *obj);
 
         GameObject *get(int32_t obj_id);
+
+        void update_game_state();
 };
 
 #endif
