@@ -40,6 +40,7 @@ public class App {
 
         initLayout();
 
+        // TODO: Later move to runGame function - for user to choose the host and port number / make it from main args?.
         try {
             connection = new Connection("localhost", 2000);
         } catch (Exception e) {

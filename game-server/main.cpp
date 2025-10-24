@@ -1,6 +1,9 @@
 #include <stdio.h>
-#include "server.h"
 
+extern "C" 
+{
+	#include "server.h"
+}
 
 int main(int argc, char *argv[])
 {
@@ -10,4 +13,4 @@ int main(int argc, char *argv[])
 	accept_connections(&server);
 
 	return 0;
-}	
+}

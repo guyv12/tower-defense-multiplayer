@@ -18,6 +18,7 @@ int create_tcp_ipv4_socket();
 
 //---------------- UDP ----------------
 
+/* returns socket file descriptor on success, returns -1 on failure */
 int create_udp_ipv4_socket();
 
 #endif

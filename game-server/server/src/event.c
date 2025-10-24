@@ -205,28 +205,7 @@ char *process_event(Event event, GameData *const game_data)
 
 void handle_spawn(Event event, GameData *const game_data, char *evnt_msg)
 {
-    SpawnArgs *spawn_args = (SpawnArgs *)event.args;
 
-    GameObject *new_obj = (GameObject *)malloc(sizeof(GameObject));
-
-    // id's
-    new_obj->owner_id = event.client_id;
-    new_obj->id = get_new_id(game_data);
-
-    // hp and speed
-    init_stats(new_obj, spawn_args->unit_type);
-
-    // position
-    new_obj->x = game_data->game_map.spawn_point.x;
-    new_obj->y = game_data->game_map.spawn_point.y;
-
-    for (int i = 0; i < game_data->player_count; i++)
-    {
-        if (event.client_id != i)
-            push_back(&game_data->players_maps[i], new_obj);
-    }
-
-    build_spawn_message(new_obj, evnt_msg);
 }
 
 
@@ -242,10 +221,10 @@ void handle_damage(Event event, GameData *const game_data, char *evnt_msg)
 }
 
 
-void build_spawn_message(const GameObject *const new_object, char *evnt_msg)
-{
-    evnt_msg[0] = 'S';
-    char *serialized = serialize_game_object(new_object);
+// void build_spawn_message(const GameObject *const new_object, char *evnt_msg)
+// {
+//     evnt_msg[0] = 'S';
+//     char *serialized = serialize_game_object(new_object);
 
-    memcpy(evnt_msg + 1, serialized, 15);
-}
+//     memcpy(evnt_msg + 1, serialized, 15);
+// }

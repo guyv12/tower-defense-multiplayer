@@ -1,5 +1,7 @@
 #include "eventq.h"
 
+#include <stdlib.h>
+
 //------------------------- Event Queue Functions ----------------------------
 
 void init_eventq(EventQueue *const eventq)
