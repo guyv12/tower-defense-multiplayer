@@ -1,0 +1,51 @@
+edition = "2023";
+
+package = bomberman;
+
+enum direction { UP = 0; DOWN = 1; LEFT = 2; RIGHT = 3; }
+
+message client_input {
+    uint64 timestamp = 1;
+
+    oneof input_type {
+        direction direction = 2;
+        bool place_bomb = 3;
+    }
+}
+
+message init {
+    int32 player_id = 1;
+    int32 total_players = 2;
+}
+
+message player_moved {
+    int32 player_num = 1;
+    
+    int32 x = 2;
+    int32 y = 3;
+}
+
+message bomb_placed {
+    int32 player_num = 1;
+
+    int32 x = 2;
+    int32 y = 3;
+}
+
+message map_sync {
+    int32 width = 1;
+    int32 height = 2;
+    
+    bytes grid = 3;
+}
+
+message server_update {
+    uint64 server_time = 1;
+
+    oneof update_type {
+        init init = 2;
+        player_moved moved = 3;
+        bomb_placed bomb = 4;
+        map_sync sync = 5;
+    }
+}
