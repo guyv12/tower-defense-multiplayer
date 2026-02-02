@@ -5,6 +5,7 @@
 
 #include <sys/socket.h>
 #include <arpa/inet.h>
+#include <span>
 
 class tcp_socket {
 public:
@@ -19,9 +20,16 @@ public:
     tcp_socket(tcp_socket&& other) noexcept;
     tcp_socket& operator=(tcp_socket&& other) noexcept;
 
+    void send(std::span<const char> message) const;
+    void recv(std::span<char> message) const;
+
+    //----- getter -----
     int fd() const noexcept;
 
-    void allow_address_reuse();
+    //----- options -----
+    void disable_buffering() const;
+    void allow_address_reuse() const;
+    
 
 private:
     int _fd = -1;

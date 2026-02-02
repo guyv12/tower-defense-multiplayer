@@ -11,6 +11,7 @@ tcp_listener::tcp_listener(const std::string& ip, const uint16_t port, const int
     if (inet_pton(AF_INET, ip.c_str(), &addr.sin_addr) <= 0)
         throw std::runtime_error("Invalid IP address");
 
+    _socket.disable_buffering();
     _socket.allow_address_reuse();
 
     if (bind(_socket.fd(), reinterpret_cast<sockaddr *>(&addr), sizeof(addr)) < 0)

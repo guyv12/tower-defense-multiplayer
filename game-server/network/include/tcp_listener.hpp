@@ -10,7 +10,7 @@
 
 class tcp_listener {
 public:
-    tcp_listener::tcp_listener(const std::string& ip, const uint16_t port, const int max_connections);
+    tcp_listener(const std::string& ip, const uint16_t port, const int max_connections);
 
     client_connection accept() const;
 

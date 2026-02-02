@@ -5,7 +5,7 @@
 
 #include "tcp_listener.hpp"
 #include "client_connection.hpp"
-// #include "bomberman.pb.h"
+#include "bomberman.pb.h"
 #include <string>
 #include <vector>
 #include <mutex>
@@ -16,9 +16,9 @@
 class Server {
 public:
     Server(const std::string& ip = "0.0.0.0",
-        const uint16_t port,
+        const uint16_t port = 2000,
         const int max_connections = SOMAXCONN,
-        const int player_num);
+        const int player_num = 4);
 
     ~Server();
 
@@ -35,9 +35,11 @@ private:
     std::thread _game_thread;
     std::atomic<bool> _running;
 
-    // std::queue<bomberman::client_input>
-    // void _client_handler();
-    // void _broadcast();
+    std::queue<bomberman::client_input> _in_queue;
+    void _client_handler();
+
+    std::queue<bomberman::server_update> _out_queue;
+    void _broadcast(google::protobuf::Message& message);
 };
 
 #endif // SERVER_HPP
